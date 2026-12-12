@@ -1,0 +1,216 @@
+# Room pixels (512x384, 16 px walls): props by sprite top-left, enemies and portal by centre.
+
+room cloud_landing start
+statue 80 48
+statue 368 48
+statue 80 208
+statue 368 208
+torch 180 20
+torch 295 20
+
+room colonnade combat
+storm
+torch 60 30
+torch 120 30
+torch 180 30
+torch 295 30
+torch 355 30
+torch 415 30
+torch 60 130
+torch 120 130
+torch 180 130
+torch 295 130
+torch 355 130
+torch 415 130
+nephele 140 300
+nephele 380 300
+ker 256 104
+spartos 256 284
+
+room temple_steps combat
+statue 100 30
+statue 350 30
+statue 100 250
+statue 350 250
+torch 40 230
+torch 440 230
+spartos 180 120
+spartos 330 260
+nephele 420 100
+nephele 90 290
+
+room storm_court combat
+storm
+torch 24 24
+torch 451 24
+torch 24 240
+torch 451 240
+nephele 150 110
+nephele 360 280
+ker 360 110
+ker 150 280
+
+room twin_altars combat
+statue 150 40
+statue 298 40
+torch 60 240
+torch 415 240
+tripod 256 192
+nephele 100 100
+nephele 410 100
+spartos 180 290
+
+room pantheon combat
+storm
+torch 180 20
+torch 295 20
+torch 180 140
+torch 295 140
+statue 40 40
+statue 408 40
+statue 40 250
+statue 408 250
+nephele 110 130
+nephele 400 260
+ker 120 290
+ker 400 130
+spartos 256 104
+
+room fallen_guard combat
+statue 60 40
+statue 380 40
+statue 60 250
+statue 380 250
+torch 190 140
+torch 285 140
+spartos 130 130
+spartos 380 130
+spartos 256 280
+nephele 120 300
+nephele 400 300
+
+room tripod_arena combat
+torch 170 20
+torch 305 20
+torch 170 240
+torch 305 240
+torch 40 40
+torch 40 135
+torch 435 40
+torch 435 135
+tripod 130 110
+tripod 380 280
+ker 380 110
+ker 130 280
+
+room sky_bridge combat
+torch 185 16
+torch 290 16
+torch 185 127
+torch 290 127
+torch 185 243
+torch 290 243
+nephele 90 100
+nephele 420 100
+nephele 90 290
+ker 420 290
+spartos 256 280
+
+room oracle_hall combat
+storm
+statue 160 60
+statue 288 60
+statue 160 160
+statue 288 160
+torch 24 24
+torch 451 240
+nephele 90 110
+nephele 420 110
+nephele 420 290
+spartos 90 290
+spartos 256 104
+
+room thunder_terrace combat
+storm
+torch 60 20
+torch 150 20
+torch 310 20
+torch 400 20
+torch 60 200
+torch 150 200
+torch 310 200
+torch 400 200
+nephele 100 160
+nephele 410 240
+nephele 256 104
+tripod 256 285
+ker 110 320
+ker 400 90
+
+room hall_of_zeus combat
+statue 40 30
+statue 408 30
+statue 40 262
+statue 408 262
+torch 170 20
+torch 305 20
+torch 170 240
+torch 305 240
+nephele 120 120
+nephele 392 120
+spartos 120 300
+spartos 392 300
+ker 256 104
+ker 256 285
+
+room summit combat
+storm
+torch 100 24
+torch 374 24
+torch 100 240
+torch 374 240
+statue 30 30
+statue 418 250
+nephele 150 100
+nephele 360 100
+nephele 256 284
+ker 100 300
+ker 410 300
+spartos 256 104
+
+room votive_chest treasure
+chest 96 24
+torch 40 16
+torch 170 16
+statue 60 250
+statue 390 250
+nephele 380 120
+spartos 380 280
+ker 140 290
+
+room offering_cache treasure
+small_chest 440 40
+torch 60 24
+torch 390 24
+statue 300 24
+statue 40 250
+spartos 380 100
+spartos 140 280
+nephele 140 110
+
+room agora shop
+statue 40 24
+statue 408 24
+statue 40 260
+statue 408 260
+torch 90 140
+torch 385 140
+
+room sky_gate portal
+portal 256 176
+torch 185 16
+torch 290 16
+statue 60 250
+statue 390 250
+nephele 120 130
+ker 392 130
