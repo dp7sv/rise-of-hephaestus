@@ -8,17 +8,19 @@ from . import enemies_b_kit as kit
 CELL = (32, 40)
 ANCHOR = (16, 22)
 
-SMOKE = [(0.8, "K6"), (0.35, "K5"), (-0.05, "K4"), (-0.45, "K3"), (-9, "K2")]
-GLOW = {"K2": "W1", "K3": "W1", "K4": "W2", "K5": "W2"}
+SMOKE = [(0.75, "K7"), (0.35, "K6"), (-0.05, "K5"), (-0.45, "K4"), (-9, "K3")]
+GLOW = {"K3": "W1", "K4": "W1", "K5": "W2"}
 GLOW_R = 5.0
 RAG = 0.2
 EMBERS = [(21.0, -3.0), (25.0, 2.0)]
-SMOKE_KEYS = {"K2", "K3", "K4", "K5", "K6", "W1", "W2"}
+SMOKE_KEYS = {"K3", "K4", "K5", "K6", "K7", "K8", "W1", "W2", "W3"}
+SHADE_RIM = {"K3", "K4", "K5", "K6"}
+LIT_RIM = {"K5", "K6", "K7", "K8"}
 FACE = (4.6, 3.0)
 EYE_DX = 2
 HEART = ["..f..", ".fyf.", "fyYyf", ".fyf.", "..f.."]
 HEART_DIM = ["..e..", ".fyf.", "efyfe", ".fyf.", "..e.."]
-HEART_KEYS = {"f": "F0", "y": "F1", "Y": "F2", "e": "R3"}
+HEART_KEYS = {"f": "F0", "y": "F2", "Y": "F3", "e": "R3"}
 
 FLOAT_SPINE = [(16, 3), (16, 10), (16.5, 18), (16, 26), (17, 31), (20, 35), (23.5, 35.5), (25, 33)]
 FLOAT_SWAY = [0.0, 1.0, 0.0, -1.0]
@@ -106,8 +108,8 @@ def _face(cv, pts, s, look=0):
     kit.ellipse(cv, cx + look, cy + 0.4, rx - 1.2, ry - 1.0, "K0")
     for side in (-1, 1):
         ex = int(round(cx + look + side * EYE_DX - 0.5))
-        cv.set(ex, int(cy), "F2")
-        cv.set(ex + (1 if side > 0 else -1) * 0, int(cy) + 1, "F0")
+        cv.set(ex, int(cy), "F3")
+        cv.set(ex, int(cy) + 1, "F1")
 
 
 # Ember heart at arc length s with warm dithered glow on the nearby smoke; bright toggles its size.
@@ -137,6 +139,24 @@ def _embers(cv, pts, phase):
             cv.set(x, y + 1, "R1")
 
 
+# Cool smoke edge: pixels touching the outline turn pale violet on the lit top-left, dusky violet elsewhere.
+def _cool_edge(cv):
+    src = [r[:] for r in cv.px]
+    for y in range(cv.h):
+        for x in range(cv.w):
+            k = src[y][x]
+            if k not in SMOKE_KEYS:
+                continue
+            out = [(dx, dy) for dx, dy in ((-1, 0), (0, -1), (1, 0), (0, 1))
+                   if not (0 <= x + dx < cv.w and 0 <= y + dy < cv.h) or src[y + dy][x + dx] in (None, "K0")]
+            if not out:
+                continue
+            if any(d in ((-1, 0), (0, -1)) for d in out) and k in LIT_RIM:
+                cv.set(x, y, "V1")
+            elif k in SHADE_RIM:
+                cv.set(x, y, "V0")
+
+
 # Two-pixel rising cinders, placed after the outline so they float free.
 def _cinders(cv, spots):
     for x, y in spots:
@@ -154,6 +174,7 @@ def _wisp(pts, profile, face_at, heart_at, phase, bright, cinders, look=0, arms=
     kit.despeckle(cv)
     kit.outline(cv)
     cv = kit.lit(cv)
+    _cool_edge(cv)
     _face(cv, pts, face_at, look)
     _cinders(cv, cinders)
     return cv

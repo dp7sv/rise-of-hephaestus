@@ -1,116 +1,140 @@
 from PIL import Image
 
-from .ui_heph import DOTS, FOOT, HAND, RIDE, Pen, hephaestus, pattern_on
+from .ui_body import DOTS, FIST, FOOT, FOOT_ANKLE, Pen, inked_head, layer_of, pattern_on
+from .ui_heph import RIDE, body, body_pt, hephaestus
 from .ui_kit import blank, grid, inked, pattern, put
 
 DIONYSUS_HEAD = [
-    ".....ll..ll..ll.........",
-    "....cllcllcllccc........",
-    "....ckkkkkkkkkkkc.......",
-    "...ckkkkkkkkkkkkkc......",
-    "..ckkkkkkkkkkkkkkkc.....",
-    "..cllkllkllkllkllc......",
-    ".ckkkkkkkkkkcccccccc....",
-    ".ckkkkkkkkcccccccccc....",
-    ".ckkkkkkkkccccccccccc...",
-    ".ckkkkkkkcccckkkkkccc...",
-    ".ckkkkkkkccckcccckkcc...",
-    ".ckkkkkkkcckcckkkcccc...",
-    ".ckkkkkkkckcccccccccccc.",
-    ".ckkkkkkkcckccccccccccc.",
-    ".ckkkkkkkkcccccccccccc..",
-    ".ckkkkkkkkkcccccccccc...",
-    ".ckkkkkkkkkkkkkkkkkcc...",
-    ".ckkkkkkkkkkkkkkkkkkkc..",
-    ".ckkkkkkkckkkkkckkkkkc..",
-    ".ckkkkkkkkckkkkkckkkkc..",
-    "..ckkkkkkkkckkkkkckkc...",
-    "..ckkkkkkkkkckkkkkkkc...",
-    "...ckkkkkkkkkckkkkkc....",
-    "...ckkkkkcckkkckkkkc....",
-    "....ckkkc..ckkkkkkc.....",
-    ".....ckc....ckkkkc......",
-    "......c......ckkc.......",
-    "..............cc........",
+    "....l...l...l...l.......",
+    "...lll.lll.lll.lll......",
+    "..lllllllllllllllll.....",
+    "..lGllGllGllGllGlll.....",
+    "..kllkllkllkllkllkc.....",
+    ".kkkkkkkkkkkkkcccccc....",
+    ".kkkkkkkkkkccccccccc....",
+    ".kkkkkkkkkcccccccccc....",
+    ".kkkkkkkkcccccckkkkc....",
+    ".kkkkkkkcckkcccckkkcc...",
+    ".kkkkkkkckcckcccccccc...",
+    ".kkkkkkkkcckcccccccccc..",
+    ".kkkkkkkkkcccccccccccc..",
+    ".kkkkkkkkkkcccccccccc...",
+    ".kkkkkkkkkkkcccckkkkc...",
+    ".kkkkkkkkkkkkkkkkkkkc...",
+    ".kkkkkkkkkkkkkkkkkkcc...",
+    ".kkkkkkkkbkkkkkkkkkkk...",
+    ".kkkkkkkkkbkkkkbkkkkk...",
+    ".kkkkkkkkkkbkkkkbkkkk...",
+    ".kkkkkkkkkkkbkkkkbkkk...",
+    "..kkkkkkkkkkkbkkkkbkk...",
+    "..kkkkkkkkkkkkbkkkkkk...",
+    "..kkkkkkk.kkkkkbkkkk....",
+    "..kkkkkk...kkkkkkkk.....",
+    "...kkkk.....kkkkkk......",
+    "....kk.......kkkk.......",
+    ".............kk.........",
 ]
 
 SATYR_HEAD = [
-    "......cc................",
-    ".....cCcc...............",
-    ".....cCCc...cccccc......",
-    "....ccCcc.ccccccccc.....",
-    "....ckcccccccccccccc....",
-    "...ckkkcccccccccccccc...",
-    "..ckkkkkccccccccccccc...",
-    "..ckkkkkkcccckkkkcccc...",
-    "..ckkkkkkccckcccckcc....",
-    "..ckkkkkkcckcckkkcccc...",
-    "..ckkkkkkckccccccccccc..",
-    "..ckkkkkkcckccccccccccc.",
-    "..ckkkkkkkcccccccccccc..",
-    "..ckkkkkkkkcccccccccc...",
-    "..ckkkkkkkkkkkkkkkkkcc..",
-    "..ckkkkkkkkkkkkkkkkkkkc.",
-    "...ckkkkkkckkkkkckkkkc..",
-    "....ckkkkkkckkkkkckkkc..",
-    ".....ckkkkkkckkkkkckc...",
-    "......ckkkkkkkkkkkc.....",
-    ".......cckkkkkkkkc......",
-    ".........cckkkcc........",
+    "....cc..................",
+    "....cbc.................",
+    "....cbbc..kkkkk.........",
+    "....cbbckkkkkkkkk.......",
+    "....kcbkkkkkkkkkkkk.....",
+    "...kkkkkkkkkkkkkkkkk....",
+    "..kkkkkkkkkkkkkccccc....",
+    "..kkkkkkkkkkcccccccc....",
+    "..kkkkkkkkcccccckkkcc...",
+    "..kkkkkkkcckkccccckkc...",
+    "..kkkkkkkckcckccccccc...",
+    "..kkkkkkkkcckccccccccc..",
+    "..kkkkkkkkkcccccccccccc.",
+    "..kkkkkkkkkcccccccccccc.",
+    "..kkkkkkkkkkcccckkkkcc..",
+    "..kkkkkkkkkkkkkkkkkkkcc.",
+    "...kkkkkkbkkkkkkkkkkkc..",
+    "...kkkkkkkbkkkkbkkkkkk..",
+    "....kkkkkkkbkkkkbkkkkk..",
+    "....kkkkkkkkbkkkkbkkkk..",
+    ".....kkkkkkkkbkkkkbkkk..",
+    "......kkkkkkkkbkkkkkkk..",
+    ".......kkkkkkkkbkkkkk...",
+    "........kkkkkkkkkkkk....",
+    "..........kkkkkkkk......",
+    "............kkkk........",
 ]
 
 KANTHAROS = [
-    "kkk..........kkk",
-    "kCk..........kCk",
-    "kCk..........kCk",
-    "kCkkkkkkkkkkkkCk",
-    "kCCCCCCCCCCCCCCk",
-    "kkkkkkkkkkkkkkkk",
-    ".kCCkCCkCCkCCkk.",
-    "..kCkCCkCCkCCk..",
-    "...kCCCCCCCCk...",
-    "....kkkCCkkk....",
-    "......kCCk......",
-    "......kCCk......",
-    "....kCCCCCCk....",
-    "....kkkkkkkk....",
+    ".kkkk..............kkkk.",
+    "kCCCCk............kCCCCk",
+    "kCkkCCk..........kCCkkCk",
+    "kCk.kCCk........kCCk.kCk",
+    "kCk..kCkkkkkkkkkkCk..kCk",
+    "kCk..kCRRRRRRRRRRCk..kCk",
+    "kCk..kCCCCCCCCCCCCk..kCk",
+    "kCCk.kkkkkkkkkkkkkk.kCCk",
+    ".kCCkCkCCkCCkCCkCCkkCCk.",
+    "..kCCkCCkCCkCCkCCkCCCk..",
+    "...kkCCCCCCCCCCCCCCkk...",
+    ".....kCCCCCCCCCCCCk.....",
+    "......kkCCCCCCCCkk......",
+    "........kkCCCCkk........",
+    "..........kCCk..........",
+    "..........kCCk..........",
+    "........kkCCCCkk........",
+    ".......kCCCCCCCCk.......",
+    ".......kkkkkkkkkk.......",
 ]
+KANTHAROS_GRIP = (12, 15)
 
 IVY_TIP = [
-    "....ll....",
-    "..lllll...",
-    ".llGlllll.",
-    "lllllGllll",
-    ".llGllllll",
-    "..llllGll.",
-    "...lllll..",
-    "....lll...",
-    "..ll.C.ll.",
-    ".lll.C.lll",
-    "..l..C..l.",
+    "......ll......",
+    "....llllll....",
+    "...lllGllll...",
+    "..llllGlllll..",
+    ".lllGlGlGllll.",
+    "..lllGGGllll..",
+    "...lllGlll....",
+    "..ll..C..ll...",
+    ".llll.C.llll..",
+    "llGlllCllGlll.",
+    ".llll.C.llll..",
+    "..ll..C..ll...",
 ]
 
 MULE_K = 1.2
 MULE_EAR = 22
 RIDER_SEAT = (44, 40)
 SATYR = {
-    "back_leg": [(40, 58), (30, 80), (34, 102)], "back_knee": [(29, 78), (35, 78)], "back_foot": (38, 103),
-    "front_leg": [(48, 58), (60, 76), (58, 100)], "front_knee": [(56, 74), (62, 74)], "front_foot": (62, 101),
-    "back_arm": [(38, 27), (52, 34), (62, 22)], "back_hand": (62, 21),
-    "front_arm": [(50, 27), (62, 30), (70, 20)], "front_hand": (70, 19),
+    "neck": (47, 26), "pelvis": (44, 60),
+    "back_arm": ((40, 30), (52, 36), (60, 20)), "front_arm": ((54, 30), (62, 40), (68, 26)),
+    "back_leg": ((39, 62), (30, 80), (19, 90)), "front_leg": ((48, 62), (60, 80), (58, 100)),
+    "pipes": (((55, 17), (84, 33)), ((55, 17), (83, 24))),
 }
+SATYR_TORSO = [(-11, 3), (-6, -1), (6, -1), (11, 3), (12, 12), (13, 22), (11, 30), (8, 36), (-9, 36), (-10, 22),
+               (-11, 12)]
+SATYR_LINES = [[(-2, 5), (7, 4)], [(2, 12), (7, 14), (10, 12)], [(5, 20), (11, 25), (10, 30)], [(6, 27), (6, 28)],
+               [(-6, 33), (5, 35)], [(-1, 16), (-1, 24)]]
+TAIL = [(36, 56), (26, 58), (18, 66), (15, 78), (18, 90)]
+TAIL_W = [5, 8, 9, 8, 4]
 DIONYSUS = {
-    "back_arm": [(34, 27), (26, 38), (21, 46)], "back_hand": (21, 46),
-    "front_arm": [(50, 26), (62, 34), (74, 28)], "front_hand": (74, 28),
-    "thyrsus": [(26, 104), (16, -14)], "tip": (16, -16),
+    "neck": (44, 26), "pelvis": (44, 60),
+    "back_arm": ((35, 30), (28, 44), (26, 56)), "front_arm": ((52, 30), (64, 40), (76, 36)),
+    "thyrsus": ((30, 106), (22, -22)), "tip": (21, -26),
 }
+CHITON = [(-12, 2), (-6, -1), (6, -1), (12, 2), (13, 14), (11, 30), (12, 54), (15, 74), (18, 80), (-16, 80), (-13, 60),
+          (-12, 34), (-13, 14)]
+CHITON_FOLDS = [(-11, -12), (-6, -7), (-1, -2), (4, 5), (9, 11), (13, 16)]
+MANTLE = [(-14, 1), (-7, -1), (2, 12), (10, 30), (12, 42), (8, 48), (2, 46), (-4, 54), (-10, 50), (-15, 56), (-14, 30)]
+MANTLE_FOLDS = [[(-8, 4), (4, 24)], [(-12, 12), (0, 34)], [(-13, 24), (-6, 46)], [(-6, 24), (6, 42)]]
+MANTLE_EDGE = [(-7, -1), (2, 12), (10, 30), (12, 42)]
 
 
 # A pack mule facing right, walking: barrel body, long neck and head with long ears, thin legs mid-stride, a tufted
 # tail, a clay mane and a red saddle cloth with a dotted border.
 def mule(w=160, h=150):
     oy = MULE_EAR
-    pen = Pen(MULE_K, pivot=(0, 0), oy=oy)
+    pen = Pen(MULE_K, oy=oy)
     out = blank(w, h)
     for legs in (((20, 60), (16, 82), (22, 104)), ((70, 60), (78, 82), (84, 104))):
         layer = blank(w, h)
@@ -154,84 +178,91 @@ def mule(w=160, h=150):
     return out
 
 
-# A dancing satyr facing right playing the double pipes: horse ears and tail, snub nose, black beard.
+# Draw one part of a figure on a fresh layer and ink it onto out.
+def inked_part(out, draw):
+    layer = layer_of(out)
+    draw(layer)
+    inked(out, layer)
+
+
+# A dancing satyr facing right playing the double pipes: horse ears and tail, snub nose, bald brow, bushy beard;
+# nude, with red-figure anatomy lines, the back foot kicked up on its toes.
 def satyr(k=1.0, w=110, h=140, oy=10):
     pen = Pen(k, oy=oy)
     out = blank(w, h)
-    layer = blank(w, h)
-    pen.line(layer, [(30, 56), (20, 60), (14, 72)], "C0", 4)
-    pen.poly(layer, [(12, 68), (18, 70), (16, 84), (10, 80)], "C0")
-    inked(out, layer)
-    for side in ("back", "front"):
-        layer = blank(w, h)
-        pen.limb(layer, SATYR[side + "_leg"], "C1", 8, 6)
-        pen.line(layer, SATYR[side + "_knee"], "K0")
-        pen.part(layer, FOOT, SATYR[side + "_foot"])
-        inked(out, layer)
-        if side == "back":
-            layer = blank(w, h)
-            pen.limb(layer, SATYR["back_arm"], "C1", 6, 5)
-            pen.part(layer, HAND, SATYR["back_hand"])
-            inked(out, layer)
-    layer = blank(w, h)
-    pen.poly(layer, [(32, 22), (52, 22), (56, 32), (59, 44), (55, 54), (48, 60), (36, 60), (34, 48), (30, 34)], "C1")
-    pen.line(layer, [(44, 28), (52, 32)], "K0")
-    pen.line(layer, [(50, 36), (56, 44), (53, 52)], "K0")
-    pen.line(layer, [(38, 54), (48, 56)], "K0")
-    inked(out, layer)
-    head = blank(w, h)
-    pen.part(head, SATYR_HEAD, (44, 10))
-    inked(out, head)
-    layer = blank(w, h)
-    pen.line(layer, [(54, 12), (80, 20)], "C2", 2)
-    pen.line(layer, [(54, 13), (78, 26)], "C2", 2)
-    inked(out, layer)
-    layer = blank(w, h)
-    pen.limb(layer, SATYR["front_arm"], "C1", 6, 5)
-    pen.part(layer, HAND, SATYR["front_hand"])
-    inked(out, layer)
+    p = SATYR
+    tail = layer_of(out)
+    pen.taper(tail, TAIL, TAIL_W, "K0")
+    for d in (-2, 1):
+        pen.line(tail, [(x + d, y + abs(d)) for x, y in TAIL[1:]], "C0")
+    inked_head(out, tail)
+    inked_part(out, lambda l: (pen.arm(l, *p["back_arm"]), pen.part(l, FIST, p["back_arm"][2], anchor=(0, 2))))
+
+    def back_leg(l):
+        pen.leg(l, *p["back_leg"])
+        pen.part(l, FOOT, p["back_leg"][2], 1, anchor=FOOT_ANKLE)
+    inked_part(out, back_leg)
+
+    def trunk(l):
+        pen.poly(l, body(p, SATYR_TORSO), "C1")
+        pen.poly(l, body(p, [(-3, -6), (5, -6), (6, 2), (-3, 2)]), "C1")
+        for pts in SATYR_LINES:
+            pen.line(l, body(p, pts), "K0")
+    inked_part(out, trunk)
+
+    def front_leg(l):
+        pen.leg(l, *p["front_leg"])
+        pen.part(l, FOOT, p["front_leg"][2], anchor=FOOT_ANKLE)
+    inked_part(out, front_leg)
+    head = layer_of(out)
+    pen.part(head, SATYR_HEAD, body_pt(p, 0, -11))
+    inked_head(out, head)
+    inked_part(out, lambda l: [pen.line(l, list(pipe), "C2", 2) for pipe in p["pipes"]])
+    inked_part(out, lambda l: (pen.arm(l, *p["front_arm"]), pen.part(l, FIST, p["front_arm"][2], anchor=(0, 2))))
     return out
 
 
 # Dionysus facing right: ivy-wreathed, long-haired and long-bearded, in a red dotted chiton to the ankles with a
-# slip mantle, holding out the kantharos and carrying the ivy-tipped thyrsus.
-def dionysus(k=1.0, w=110, h=160, oy=24):
+# slip mantle over one shoulder falling in zigzag folds, holding out the kantharos and carrying the ivy-tipped thyrsus.
+def dionysus(k=1.0, w=110, h=170, oy=34):
     pen = Pen(k, oy=oy)
     out = blank(w, h)
-    layer = blank(w, h)
-    layer = blank(w, h)
-    pen.poly(layer, [(32, 22), (54, 22), (58, 40), (56, 60), (60, 100), (62, 104), (28, 104), (30, 60), (28, 40)],
-             "R1")
-    for x0, x1 in ((36, 34), (42, 42), (48, 50), (54, 57)):
-        pen.line(layer, [(x0, 64), (x1, 100)], "K0")
-    pattern_on(layer, DOTS, "R1", "W0")
-    pen.line(layer, [(28, 101), (61, 101)], "K0")
-    inked(out, layer)
-    layer = blank(w, h)
-    pen.poly(layer, [(30, 24), (40, 22), (46, 40), (52, 58), (44, 64), (32, 66), (28, 46)], "W0")
-    for pts in (((34, 28), (38, 48)), ((40, 34), (44, 56)), ((32, 50), (44, 62))):
-        pen.line(layer, list(pts), "K0")
-    inked(out, layer)
-    layer = blank(w, h)
-    pen.line(layer, DIONYSUS["thyrsus"], "C2", 2)
-    pen.part(layer, IVY_TIP, DIONYSUS["tip"])
-    inked(out, layer)
-    layer = blank(w, h)
-    pen.limb(layer, DIONYSUS["back_arm"], "C1", 6, 5)
-    pen.part(layer, HAND, DIONYSUS["back_hand"])
-    inked(out, layer)
-    for x, y in ((40, 104), (54, 104)):
-        layer = blank(w, h)
-        pen.part(layer, FOOT, (x + 4, y + 1))
-        inked(out, layer)
-    head = blank(w, h)
-    pen.part(head, DIONYSUS_HEAD, (44, 11))
-    inked(out, head)
-    layer = blank(w, h)
-    pen.limb(layer, DIONYSUS["front_arm"], "C1", 6, 5)
-    pen.part(layer, HAND, DIONYSUS["front_hand"])
-    pen.part(layer, KANTHAROS, (DIONYSUS["front_hand"][0], DIONYSUS["front_hand"][1] - 9))
-    inked(out, layer)
+    p = DIONYSUS
+
+    def thyrsus(l):
+        pen.line(l, list(p["thyrsus"]), "C2", 2)
+        pen.part(l, IVY_TIP, p["tip"])
+    inked_part(out, thyrsus)
+    inked_part(out, lambda l: (pen.arm(l, *p["back_arm"], scale=0.85),
+                               pen.part(l, FIST, p["back_arm"][2], 3, anchor=(0, 2))))
+    for x in (40, 54):
+        inked_part(out, lambda l, x=x: pen.part(l, FOOT, (x, 101), anchor=FOOT_ANKLE))
+
+    def chiton(l):
+        pen.poly(l, body(p, CHITON), "R1")
+        pattern_on(l, DOTS, "R1", "W0")
+        for b0, b1 in CHITON_FOLDS:
+            pen.line(l, body(p, [(b0, 50), (b0 + (b1 - b0) * 0.4, 64), (b1, 77)]), "K0")
+        pen.line(l, body(p, [(-15, 77), (17, 77)]), "K0")
+    inked_part(out, chiton)
+
+    def mantle(l):
+        pen.poly(l, body(p, MANTLE), "W0")
+        for pts in MANTLE_FOLDS:
+            pen.line(l, body(p, pts), "K0")
+        pen.line(l, body(p, MANTLE_EDGE), "R1", 2)
+    inked_part(out, mantle)
+    head = layer_of(out)
+    nx, ny = p["neck"]
+    pen.part(head, DIONYSUS_HEAD, (nx, ny - 12))
+    inked_head(out, head)
+
+    def front_arm(l):
+        pen.arm(l, *p["front_arm"], scale=0.85)
+        pen.part(l, FIST, p["front_arm"][2], anchor=(0, 2))
+        wx, wy = p["front_arm"][2]
+        pen.part(l, KANTHAROS, (wx + 3, wy - 1), anchor=KANTHAROS_GRIP)
+    inked_part(out, front_arm)
     return out
 
 
@@ -243,5 +274,5 @@ def procession(img, ground, x_satyr, x_mule, x_god, k=1.0):
     put(img, mule(), x_mule, top)
     rider = hephaestus(RIDE, k, oy=36)
     sx, sy = round(RIDER_SEAT[0] * MULE_K), round(RIDER_SEAT[1] * MULE_K)
-    put(img, rider, x_mule + sx - round(44 * k), top + MULE_EAR + sy - round(58 * k) - 36)
-    put(img, dionysus(k).transpose(Image.Transpose.FLIP_LEFT_RIGHT), x_god, ground - round(105 * k) - 24)
+    put(img, rider, x_mule + sx - round(44 * k), top + MULE_EAR + sy - round(60 * k) - 36)
+    put(img, dionysus(k).transpose(Image.Transpose.FLIP_LEFT_RIGHT), x_god, ground - round(105 * k) - 34)

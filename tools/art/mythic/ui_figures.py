@@ -76,6 +76,26 @@ class Figure:
         kw.setdefault("r", max(1.5, w / 2))
         return self.add(m, ramp, **kw)
 
+    # Part along a polyline whose width eases from joint to joint (muscled limbs, tapering drapery).
+    def taper(self, ramp, pts, widths, **kw):
+        m = self._mask()
+        d = ImageDraw.Draw(m)
+        for (x0, y0), (x1, y1), w0, w1 in zip(pts, pts[1:], widths, widths[1:]):
+            n = max(1, int(math.hypot(x1 - x0, y1 - y0) * 2))
+            for i in range(n + 1):
+                t = i / n
+                r = (w0 + (w1 - w0) * t - 1) / 2
+                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        kw.setdefault("r", max(1.5, max(widths) / 2))
+        return self.add(m, ramp, **kw)
+
+    # A 1 px line of one key drawn over the shaded parts before the outline (folds, muscle and inner lines).
+    def line(self, key, pts):
+        rows, x0, y0 = _line_grid(pts)
+        self.marks.append((rows, {"#": key}, x0, y0))
+        return self
+
     # Hand-drawn grid laid over the shaded figure after rendering (faces, hands, ornaments).
     def mark(self, rows, keys, x0, y0):
         self.marks.append((rows, keys, x0, y0))
@@ -120,6 +140,24 @@ class Figure:
                     out[y][x] = OUTLINE
         return out
 
+    # The same figure turned a quarter turn anticlockwise before shading, so the light still falls from the top left.
+    def turned(self):
+        out = Figure(self.h, self.w)
+        for m, *rest in self.parts:
+            out.parts.append((m.transpose(Image.Transpose.ROTATE_90), *rest))
+        for rows, keys, x0, y0 in self.marks:
+            w = max(len(r) for r in rows)
+            rows = [r.ljust(w, ".") for r in rows]
+            rot = ["".join(rows[c][w - 1 - r] for c in range(len(rows))) for r in range(w)]
+            out.marks.append((rot, keys, y0, self.w - x0 - w))
+        return out
+
+    # Draw the figure with its lowest solid row on ground and its left edge at x0.
+    def stand(self, cv, x0, ground, flip=False):
+        g = self.render(rim_dirs=((1, 0), (0, -1))) if flip else self.render()
+        bottom = max(y for y, row in enumerate(g) if any(k is not None for k in row))
+        self.draw(cv, x0, ground - bottom, flip)
+
     # Draw the rendered figure onto a canvas with its top-left at (x0, y0), mirrored if flip; the warm rim
     # stays on the screen's left and top either way.
     def draw(self, cv, x0, y0, flip=False, **kw):
@@ -130,6 +168,21 @@ class Figure:
             for x, k in enumerate(row):
                 if k is not None:
                     cv.set(x0 + (self.w - 1 - x if flip else x), y0 + y, k)
+
+
+# Grid rows ("#" set, "." clear) of a 1 px polyline through pts, with its top-left corner.
+def _line_grid(pts):
+    cells = set()
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
+        for i in range(n + 1):
+            cells.add((round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)))
+    xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+    gx, gy = min(xs), min(ys)
+    rows = [["."] * (max(xs) - gx + 1) for _ in range(max(ys) - gy + 1)]
+    for x, y in cells:
+        rows[y - gy][x - gx] = "#"
+    return ["".join(r) for r in rows], gx, gy
 
 
 def _at(solid, x, y):

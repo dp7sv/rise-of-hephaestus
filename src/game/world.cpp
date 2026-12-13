@@ -19,6 +19,7 @@ constexpr float kTransitionTime = 0.45f;
 constexpr int kTemplateRetries = 6;
 
 constexpr float kCameraFollow = 8;
+constexpr Vec2 kBossViewMargin{96, 80};
 constexpr float kShakeCap = 6;
 constexpr float kShakeDecay = 12;
 constexpr float kBossShake = 6;
@@ -822,7 +823,7 @@ void World::updateEffects(float dt) {
 // Follows the room or player and applies decaying screen shake.
 void World::updateCamera(float dt) {
     if (!transition_.active) {
-        Vec2 target = cameraTarget(room(), player_.pos);
+        Vec2 target = cameraTarget(room(), room().span == 1 ? player_.pos : bossRoomFocus());
         if (room().span == 1) {
             cameraBase_ = target;
         } else {
@@ -1166,7 +1167,22 @@ bool World::propOverlaps(const Prop& prop, const Rect& box) const {
     return false;
 }
 
-// Top-left of the view: the room itself, or the player clamped to the boss room.
+// Point the boss-room view centres on: midway between the hero and the boss, as far as the hero stays
+// `kBossViewMargin` inside the screen.
+Vec2 World::bossRoomFocus() const {
+    const Enemy* boss = nullptr;
+    for (const auto& e : room().enemies) {
+        if (e->boss && !e->dead && (!boss || e->maxHp > boss->maxHp)) boss = e.get();
+    }
+    Vec2 hero = player_.pos;
+    if (!boss) return hero;
+    Vec2 reach = Vec2{static_cast<float>(Gfx::kWidth), static_cast<float>(Gfx::kHeight)} / 2 - kBossViewMargin;
+    Vec2 mid = (hero + boss->pos) / 2;
+    return {std::clamp(mid.x, hero.x - reach.x, hero.x + reach.x),
+            std::clamp(mid.y, hero.y - reach.y, hero.y + reach.y)};
+}
+
+// Top-left of the view: the room itself, or the focus point clamped to the boss room.
 Vec2 World::cameraTarget(const Room& r, Vec2 focus) const {
     Vec2 origin{r.bounds.x, r.bounds.y};
     if (r.span == 1) return origin;

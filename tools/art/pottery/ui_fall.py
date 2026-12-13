@@ -1,8 +1,12 @@
 from PIL import ImageDraw
 
+from PIL import Image
+
 from .palette import rgba
-from .ui_heph import FALL, Pen, hephaestus
-from .ui_kit import WAVE, H, W, band, blank, grid, inked, line, oval, pattern, poly, put, rect
+from .ui_body import REACH, Pen, inked_head, layer_of, pattern_on, skin
+from .ui_heph import FALL, body, hephaestus
+from .ui_throne import HERA_HEAD, ROSETTE
+from .ui_kit import WAVE, H, W, band, blank, inked, line, oval, pattern, poly, put, rect
 
 CLOUD_LOBES = [(-10, 74, 26), (22, 70, 22), (52, 76, 20), (84, 70, 24), (118, 74, 22), (150, 76, 18), (176, 86, 14),
                (200, 84, 14), (222, 88, 10), (240, 90, 6)]
@@ -13,16 +17,19 @@ COLUMN_W = 10
 COLUMN_TOP = 40
 ARCHITRAVE = (16, 154, 30, 40)
 TRIGLYPH = ["X.X.......", "X.X.......", "X.X.......", "X.X......."]
-HERA_AT = (176, 28)
-CROWN = [
-    "oooooo",
-    "okokok",
-    "oooooo",
-]
+HERA_AT = (198, 26)
+HERA = {"neck": (30, 24), "pelvis": (19, 56)}
+HERA_HEAD_AT = (32, 13)
+HERA_ROBE = [(-9, 2), (-4, -1), (5, -1), (9, 3), (10, 12), (8, 22), (10, 40), (-10, 40), (-8, 22), (-10, 10)]
+HERA_FOLDS = [[(-6, 4), (6, 4)], [(-4, 24), (-5, 38)], [(2, 24), (3, 38)]]
+HERA_VEIL = [(22, 6), (26, 4), (22, 18), (14, 34), (6, 54), (0, 60), (2, 44), (10, 22)]
+HERA_VEIL_FOLDS = [[(18, 14), (6, 46)], [(14, 14), (4, 40)]]
+HERA_VEIL_EDGE = [(26, 5), (22, 18), (14, 34), (6, 54), (0, 60)]
+HERA_ARMS = (((27, 29), (37, 40), (47, 53)), ((36, 30), (47, 41), (57, 54)))
 SEA_Y = 352
-FALL_AT = (256, 272)
-FALL_ANGLE = 155
-HAMMER_AT = ((222, 306), (236, 324))
+FALL_X = 376
+FALL_BOTTOM = 344
+HAMMER_AT = ((350, 292), (362, 310))
 
 
 # Cloud bank of Olympus: overlapping slip lobes cut flat below, scalloped K0 lines and a buff underside band.
@@ -63,12 +70,37 @@ def temple(img):
     inked(img, layer)
 
 
-# Hera at the edge of the clouds, crowned, reaching down after the son she has thrown.
-def hera(img, mourner):
-    fig = mourner(((11, 20), (19, 26), (27, 32)), ((20, 19), (28, 26), (33, 33)))
-    inked(fig, grid(CROWN), 13, 0)
-    fig = fig.crop((0, 0, fig.width, CLOUD_BOTTOM - 8 - HERA_AT[1]))
-    put(img, fig, *HERA_AT)
+# Hera leaning out from the clouds, crowned and veiled in her red robe with white rosettes; the arms are drawn
+# separately, in front of the clouds.
+def hera(img):
+    pen = Pen(ox=HERA_AT[0], oy=HERA_AT[1])
+    fig = layer_of(img)
+    layer = layer_of(img)
+    pen.poly(layer, HERA_VEIL, "W0")
+    for pts in HERA_VEIL_FOLDS:
+        pen.line(layer, pts, "K0")
+    pen.line(layer, HERA_VEIL_EDGE, "R1", 2)
+    inked(fig, layer)
+    layer = layer_of(img)
+    pen.poly(layer, body(HERA, HERA_ROBE), "R1")
+    pattern_on(layer, ROSETTE, "R1", "W0")
+    for pts in HERA_FOLDS:
+        pen.line(layer, body(HERA, pts), "K0")
+    inked(fig, layer)
+    head = layer_of(img)
+    pen.part(head, HERA_HEAD, HERA_HEAD_AT)
+    inked_head(fig, head)
+    put(img, fig)
+
+
+# Hera's arms reaching down past the edge of the clouds after her son.
+def hera_arms(img):
+    pen = Pen(ox=HERA_AT[0], oy=HERA_AT[1])
+    for arm in HERA_ARMS:
+        layer = layer_of(img)
+        pen.arm(layer, *arm, key="W0", scale=0.65)
+        pen.part(layer, skin(REACH, "w"), arm[2], 1, anchor=(0, 2))
+        inked(img, layer)
 
 
 # The sea at the foot of the screen: a wave-scroll band on clay closing the picture.
@@ -78,12 +110,11 @@ def sea(img):
     rect(img, 0, y, W, H - y, "C1")
 
 
-# Hephaestus falling headlong toward the sea, his hammer tumbling beside him.
+# Hephaestus falling headlong toward the sea, arms flung down and legs kicking, his hammer tumbling beside him.
 def falling(img):
-    fig = hephaestus(FALL, 1.0, FALL_ANGLE, w=150, h=150, ox=30, oy=46)
-    box = fig.getbbox()
-    fig = fig.crop(box)
-    put(img, fig, *FALL_AT)
+    fig = hephaestus(FALL, 1.0, w=130, h=150, oy=30).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    fig = fig.crop(fig.getbbox())
+    put(img, fig, FALL_X, FALL_BOTTOM - fig.height)
     layer = blank(W, H)
-    Pen(1.0, pivot=(0, 0)).hammer(layer, list(HAMMER_AT))
+    Pen().hammer(layer, list(HAMMER_AT), 16, 7)
     inked(img, layer)

@@ -20,7 +20,7 @@ EMBER_RAMP = ["K1", "R0", "W1", "R1", "W2", "R2", "W3", "F0"]
 SNOW = ["K5", "O0", "O1", "O2", "O3"]
 WARMABLE = {"K0", "K1", "K2", "K3", "K4", "R0", "W1", "W2", "A0", "E0", "E1"}
 STAR_SKY = {"K1", "K2"}
-SATYR_X, RIDER_X, DIONYSUS_X = 92, 162, 278
+SATYR_X, RIDER_X, DIONYSUS_X = 84, 168, 314
 
 
 # Moonlight on Olympus at (x, y): 1 at the peak, falling to 0 a long way off.
@@ -209,9 +209,9 @@ def title():
     lemnos(cv)
     mountain(cv)
     firelight(cv)
-    satyr().draw(cv, SATYR_X, ROAD_Y - 99)
-    rider().draw(cv, RIDER_X, ROAD_Y - 99)
-    dionysus().draw(cv, DIONYSUS_X, ROAD_Y - 99)
+    satyr().stand(cv, SATYR_X, ROAD_Y)
+    rider().stand(cv, RIDER_X, ROAD_Y)
+    dionysus().stand(cv, DIONYSUS_X, ROAD_Y, flip=True)
     for text, y in (("THE RISE OF", LINE1_Y), ("HEPHAESTUS", LINE2_Y)):
         letter_line(cv, text, (W - line_width(text)) // 2, y)
     return cv

@@ -10,13 +10,17 @@ NIGHT_RAMP = ["K0", "K1", "K2", "K3", "K4", "V0", "V1", "U0", "O3"]
 CLOUD_RAMP = ["K3", "K4", "V0", "V1", "U0", "O3"]
 SEA_TOP = 352
 CLOUD_Y = 96
-HERA_AT = (214, 28)
-FALL_AT = (300, 270)
-HAMMER_AT = (262, 300)
+HERA_X = 200
+FALL_AT = (282, 262)
+HAMMER_AT = (250, 300)
 
 FLOOR_Y = 380
-THRONE_AT = (142, 270)
-SMITH_AT = (210, 270)
+THRONE_X = 146
+SMITH_X = 234
+BACK_COLS = (96, 168, 344, 416)
+BACK_COL_W = 22
+GROUND = 382
+BRAZIER_X = 56
 COL_W = 40
 HALL_RAMP = ["K0", "K1", "K2", "A0", "W1"]
 FIRE_RAMP = ["R1", "R2", "F0", "F1", "F2", "F3"]
@@ -88,9 +92,9 @@ def dead():
     cv = Canvas(W, H, "K1")
     night(cv, sea_glow, SEA_TOP)
     heaven(cv)
-    hera_watching().draw(cv, *HERA_AT)
+    hera_watching().stand(cv, HERA_X, CLOUD_Y + 4)
     sea(cv)
-    streaks(cv, FALL_AT[0] + 4, FALL_AT[1] + 30)
+    streaks(cv, FALL_AT[0] + 30, FALL_AT[1] + 30)
     falling().draw(cv, *FALL_AT)
     hammer().draw(cv, *HAMMER_AT)
     return cv
@@ -199,6 +203,20 @@ def fire(cv, cx, base, hw, h):
             cv.set(x, y, band(FIRE_RAMP, heat, x, y, 0.5))
 
 
+# Dim colonnade along the back wall: flat columns barely lighter than the wall, so the text over it stays calm.
+def back_columns(cv):
+    for x0 in BACK_COLS:
+        for y in range(22, FLOOR_Y - 92):
+            for x in range(x0, x0 + BACK_COL_W):
+                i = x - x0
+                k = cv.get(x, y)
+                if i in (0, BACK_COL_W - 1):
+                    k = "K1"
+                elif (i // 4) % 2 == 0 and k in ("K1", "K2"):
+                    k = "K2" if k == "K1" else "K3"
+                cv.set(x, y, k)
+
+
 # A golden chain of small links from (x0, y0) to (x1, y1).
 def chain(cv, x0, y0, x1, y1):
     n = int(math.hypot(x1 - x0, y1 - y0) // 3)
@@ -212,20 +230,23 @@ def chain(cv, x0, y0, x1, y1):
 def victory():
     cv = Canvas(W, H, "K1")
     hall(cv)
+    back_columns(cv)
     floor(cv)
     column(cv, 8, COL_W, True)
     column(cv, W - 8 - COL_W, COL_W, False)
     swags(cv)
     frieze(cv)
     light(cv, 256, 200, 230, 140, 0.8, only={"K1", "K2"})
-    brazier(cv, 92, FLOOR_Y - 2)
-    brazier(cv, W - 92, FLOOR_Y - 2)
-    tx, ty = THRONE_AT
-    hera_throne().draw(cv, tx, ty)
-    chain(cv, tx + 46, ty + 62, tx + 58, ty + 84)
-    chain(cv, tx + 46, ty + 62, tx + 62, ty + 56)
-    striking().draw(cv, *SMITH_AT, flip=True)
-    sx, sy = tx + 63, ty + 54
+    brazier(cv, BRAZIER_X, FLOOR_Y - 2)
+    brazier(cv, W - BRAZIER_X, FLOOR_Y - 2)
+    throne = hera_throne()
+    ty = GROUND - (throne.h - 5)
+    throne.stand(cv, THRONE_X, GROUND)
+    wx, wy = THRONE_X + 60, ty + 78
+    chain(cv, wx, wy, THRONE_X + 75, ty + 104)
+    chain(cv, wx, wy, THRONE_X + 66, ty + 84)
+    striking().stand(cv, SMITH_X, GROUND, flip=True)
+    sx, sy = THRONE_X + 70, ty + 92
     for dx, dy, k in SPARKS:
         cv.set(sx + dx, sy + dy, k)
     stamp(cv, CHAIN_LINK, CHAIN_KEYS, sx + 6, sy - 12)

@@ -3,6 +3,7 @@ import math
 from PIL import Image
 
 from . import ui_fall as fall
+from .ui_body import Pen, inked_head
 from .ui_heph import SMITE, hephaestus
 from .ui_kit import MEANDER, RAYS, H, W, blank, band, grid, inked, line, oval, pattern, poly, put, rect
 from .ui_throne import hera_on_throne
@@ -11,10 +12,11 @@ TOP_BAND = 6
 FLOOR = 376
 TRIPOD_W, TRIPOD_H = 44, 70
 TRIPOD_X = 64
-SMITH_K = 0.8
+SMITH_K = 1.0
 SMITH_OY = 26
-THRONE_X = 172
-SMITH_X = 238
+THRONE_X = 156
+THRONE_FLOOR = 122
+SMITH_X = 236
 
 # Meander band across the top with clay rules, as on the title; returns the y below it.
 def top_band(img):
@@ -36,8 +38,9 @@ def floor_band(img, y):
 def dead():
     img = blank(W, H, "K0")
     y = top_band(img)
-    fall.hera(img, mourner)
+    fall.hera(img)
     fall.clouds(img)
+    fall.hera_arms(img)
     fall.temple(img)
     fall.sea(img)
     fall.falling(img)
@@ -52,8 +55,8 @@ def victory():
     cx = W // 2
     wreath(img, cx, y + 34, 28)
     n = nike()
-    put(img, n, cx - 78 - MOURNER_W // 2, y + 8)
-    put(img, n.transpose(Image.Transpose.FLIP_LEFT_RIGHT), cx + 78 - MOURNER_W // 2, y + 8)
+    put(img, n, cx - 78 - NIKE_W // 2, y + 8)
+    put(img, n.transpose(Image.Transpose.FLIP_LEFT_RIGHT), cx + 78 - NIKE_W // 2, y + 8)
     rib = blank(W, H)
     line(rib, [(cx - 62, y + 25), (cx - 46, y + 30), (cx - 33, y + 38)], "R1", 2)
     line(rib, [(cx + 62, y + 25), (cx + 46, y + 30), (cx + 33, y + 38)], "R1", 2)
@@ -64,8 +67,8 @@ def victory():
     for x in (TRIPOD_X, W - TRIPOD_X - TRIPOD_W):
         inked(img, t, x, FLOOR - TRIPOD_H)
     throne = hera_on_throne()
-    put(img, throne, THRONE_X, FLOOR - throne.height + 14)
-    smith = hephaestus(SMITE, SMITH_K, oy=SMITH_OY, w=110, h=120).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    put(img, throne, THRONE_X, FLOOR - THRONE_FLOOR)
+    smith = hephaestus(SMITE, SMITH_K, oy=SMITH_OY, w=110, h=140).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     put(img, smith, SMITH_X, FLOOR - round(104 * SMITH_K) - SMITH_OY - 1)
     return img
 
@@ -98,61 +101,65 @@ def wreath(img, cx, cy, r):
     inked(img, tie)
 
 
-MOURNER_HEAD = [
-    "...cccccc....",
-    "..ckkkkkkc...",
-    ".ckkkkkkkkc..",
-    "ckkkkkkkkkkc.",
-    "ckkkkkkkkwwwc",
-    "ckkkkkkkwwwwc",
-    "ckkkkkkwwkkwc",
-    "ckkkkkkwwwkwww",
-    "ckkkkkwwwwwwww",
-    ".ckkkkwwwwwwk.",
-    ".ckkkwwwwwwkw.",
-    "..ckkwwwwwww..",
-    "...cwwwwwww...",
-    "....wwwww.....",
-    "....wwwww.....",
+NIKE_HEAD = [
+    "..............",
+    "...kkkkkk.....",
+    "..kkkkkkkk....",
+    ".kkkkkkkkkk...",
+    ".kkkkkkkkwww..",
+    ".kkkkkkkwwww..",
+    ".kkkkkkwwkkw..",
+    ".kkkkkkwwwkwww",
+    ".kkkkkowwwwwww",
+    "..kkkkwwwwwwk.",
+    "..kkkwwwwwwkw.",
+    "...kkwwwwwww..",
+    "....wwwwwww...",
+    ".....wwwww....",
+    ".....wwwww....",
 ]
 
-MOURNER_W, MOURNER_H = 34, 72
+NIKE_W, NIKE_H = 34, 72
+NIKE_WING = [(14, 19), (3, 0), (0, 6), (0, 16), (3, 26), (10, 32)]
+NIKE_FEATHERS = (((12, 20), (3, 4)), ((11, 22), (1, 12)), ((10, 25), (2, 20)), ((10, 28), (5, 27)))
+NIKE_ARMS = (((13, 19), (20, 24), (28, 22)), ((20, 18), (27, 20), (33, 17)))
+NIKE_SKIRT = [(9, 30), (23, 30), (25, 46), (28, 68), (4, 68), (7, 46)]
+NIKE_OVERFOLD = [(11, 16), (21, 16), (23, 22), (25, 34), (7, 34), (9, 22)]
+NIKE_FOLDS = (((11, 36), (8, 50), (8, 64)), ((16, 36), (16, 64)), ((21, 36), (24, 50), (24, 64)),
+              ((13, 20), (12, 31)), ((19, 20), (21, 31)))
 
 
-# A woman facing right in red-figure: slip skin, red peplos with fold lines and a hem band; arms as given
-# (by default both hands at her head in mourning), with clay wings for a Nike.
-def mourner(back_arm=((11, 20), (6, 11), (9, 4)), front_arm=((20, 19), (25, 11), (21, 3)), wings=False):
-    out = blank(MOURNER_W, MOURNER_H)
-    if wings:
-        layer = blank(MOURNER_W, MOURNER_H)
-        poly(layer, [(14, 19), (3, 0), (0, 6), (0, 16), (3, 26), (10, 32)], "C1")
-        for pts in (((12, 20), (3, 4)), ((11, 22), (1, 12)), ((10, 25), (2, 20)), ((10, 28), (5, 27))):
-            line(layer, pts, "K0")
-        inked(out, layer)
-    layer = blank(MOURNER_W, MOURNER_H)
-    line(layer, back_arm, "W0", 3)
+# Nike facing right in red-figure: slip skin, clay wings with feather lines, a red peplos with an overfold and
+# fold lines, a dotted hem; both arms reaching forward to hold the wreath's ribbon.
+def nike():
+    out = blank(NIKE_W, NIKE_H)
+    pen = Pen()
+    layer = blank(NIKE_W, NIKE_H)
+    poly(layer, NIKE_WING, "C1")
+    for pts in NIKE_FEATHERS:
+        line(layer, pts, "K0")
     inked(out, layer)
-    layer = blank(MOURNER_W, MOURNER_H)
-    poly(layer, [(10, 16), (22, 16), (24, 30), (22, 40), (27, 68), (5, 68), (9, 40), (8, 30)], "R1")
-    for x0, x1 in ((12, 9), (16, 16), (20, 23)):
-        line(layer, [(x0, 42), (x1, 64)], "K0")
-    line(layer, [(9, 30), (23, 30)], "K0")
-    line(layer, [(6, 62), (26, 62)], "K0")
-    pattern(layer, ["X.", ".."], 7, 64, 19, 2, "W0")
+    layer = blank(NIKE_W, NIKE_H)
+    pen.arm(layer, *NIKE_ARMS[0], key="W0", scale=0.45)
+    inked(out, layer)
+    layer = blank(NIKE_W, NIKE_H)
+    poly(layer, NIKE_SKIRT, "R1")
+    poly(layer, NIKE_OVERFOLD, "R1")
+    for pts in NIKE_FOLDS:
+        line(layer, pts, "K0")
+    line(layer, [(7, 34), (25, 34)], "K0")
+    pattern(layer, ["X.", ".."], 8, 35, 17, 1, "W0")
+    line(layer, [(5, 64), (27, 64)], "K0")
+    pattern(layer, ["X.", ".."], 6, 66, 21, 2, "W0")
     rect(layer, 19, 68, 6, 2, "W0")
     inked(out, layer)
-    head = blank(MOURNER_W, MOURNER_H)
-    put(head, grid(MOURNER_HEAD), 9, 2)
-    inked(out, head)
-    layer = blank(MOURNER_W, MOURNER_H)
-    line(layer, front_arm, "W0", 3)
+    head = blank(NIKE_W, NIKE_H)
+    put(head, grid(NIKE_HEAD), 9, 2)
+    inked_head(out, head)
+    layer = blank(NIKE_W, NIKE_H)
+    pen.arm(layer, *NIKE_ARMS[1], key="W0", scale=0.45)
     inked(out, layer)
     return out
-
-
-# Nike facing right: the woman's figure with clay wings, both arms reaching forward.
-def nike():
-    return mourner(((12, 19), (20, 24), (29, 22)), ((20, 18), (27, 20), (33, 17)), wings=True)
 
 
 # Bronze prize tripod: a cauldron with ring handles on three splayed legs.

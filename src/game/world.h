@@ -295,6 +295,7 @@ private:
     Rect footUnion(const Prop& prop) const;
     Rect footRect(const Prop& prop, int i) const;
     bool propOverlaps(const Prop& prop, const Rect& box) const;
+    Vec2 bossRoomFocus() const;
     Vec2 cameraTarget(const Room& room, Vec2 focus) const;
     void planDecor();
     std::uint32_t tileHash(int room, int x, int y) const;
