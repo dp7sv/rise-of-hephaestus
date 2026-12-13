@@ -1,0 +1,160 @@
+# Room pixels (512x384, 16 px walls): props by sprite top-left, enemies and portal by centre.
+
+room crater_rim start
+lava_tiny 32 32
+lava_tiny 416 32
+lava_tiny 32 288
+lava_tiny 416 288
+rock 120 48
+rock 328 304
+
+room magma_vents combat
+lava_small 40 32
+lava_small 376 32
+lava_small 40 256
+lava_small 376 256
+pit 214 151
+bull 400 150
+wisp 120 120
+gadfly 256 300
+
+room pit_and_flame combat
+pit 40 40
+pit 389 263
+lava_medium 360 24
+lava_medium 24 232
+bull 256 96
+automaton 150 120
+wisp 420 300
+
+room cinder_field combat
+lava_tiny 40 40
+lava_tiny 120 72
+lava_tiny 40 120
+lava_tiny 408 40
+lava_tiny 328 72
+lava_tiny 408 120
+lava_tiny 40 280
+lava_tiny 120 248
+lava_tiny 408 280
+lava_tiny 328 248
+automaton 220 300
+automaton 292 300
+gadfly 256 100
+
+room twin_calderas combat
+lava_large 24 112
+lava_large 328 112
+bull 256 80
+bull 256 304
+wisp 100 60
+
+room smoking_pits combat
+pit 48 32
+pit 381 32
+pit 48 271
+pit 381 271
+lava_tiny 160 96
+lava_tiny 288 96
+lava_tiny 160 224
+lava_tiny 288 224
+automaton 100 192
+automaton 412 192
+tripod 256 192
+
+room forge_floor combat
+statue 120 40
+statue 328 40
+lava_medium 24 224
+lava_medium 360 224
+bull 140 192
+wisp 380 120
+gadfly 256 300
+
+room slag_runs combat
+lava_small 32 24
+lava_small 128 24
+lava_small 288 264
+lava_small 384 264
+pit 400 40
+pit 32 263
+bull 256 120
+automaton 120 300
+tripod 390 192
+
+room ash_maze combat
+rock 72 64
+rock 72 288
+rock 376 64
+rock 376 288
+lava_tiny 152 40
+lava_tiny 296 40
+lava_tiny 152 280
+lava_tiny 296 280
+rock 180 150
+rock 300 206
+wisp 256 192
+gadfly 140 192
+bull 256 330
+
+room typhons_breath combat
+lava_medium 32 24
+lava_medium 352 232
+pit 380 40
+pit 50 264
+lava_tiny 192 200
+lava_tiny 256 120
+bull 160 320
+bull 330 150
+wisp 256 300
+
+room ember_bridges combat
+lava_tiny 24 80
+lava_tiny 88 80
+lava_tiny 152 80
+lava_tiny 296 80
+lava_tiny 360 80
+lava_tiny 424 80
+lava_tiny 24 240
+lava_tiny 88 240
+lava_tiny 152 240
+lava_tiny 296 240
+lava_tiny 360 240
+lava_tiny 424 240
+automaton 100 192
+automaton 412 192
+gadfly 256 60
+gadfly 256 320
+
+room obsidian_hoard treasure
+lava_large 176 112
+chest 224 142
+pit 40 40
+pit 389 40
+pit 40 263
+pit 389 263
+
+room cooling_cache treasure
+small_chest 56 48
+lava_small 16 96
+lava_small 104 96
+lava_tiny 128 32
+pit 389 263
+statue 360 40
+
+room vulcans_stall shop
+statue 40 24
+statue 408 24
+lava_tiny 40 280
+lava_tiny 408 280
+pit 112 271
+pit 317 271
+
+room vent_gate portal
+portal 256 176
+lava_small 40 32
+lava_small 376 32
+pit 48 271
+pit 381 271
+automaton 120 192
+bull 392 192

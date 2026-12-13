@@ -33,10 +33,10 @@ constexpr float kHealthBarGap = 6;
 constexpr Color kHealthBarBack{0, 0, 0, 170};
 constexpr Color kHealthBarFill{220, 60, 60, 255};
 
-constexpr float kHealthPerTier = 0.55f;
+constexpr float kHealthPerTier = 0.45f;
 constexpr float kSpeedPerTier = 0.04f;
 constexpr int kStrongContactTier = 4;
-constexpr int kStrongShotTier = 6;
+constexpr int kStrongShotTier = 7;
 
 std::uint8_t toByte(float v) { return static_cast<std::uint8_t>(std::clamp(v, 0.f, 255.f)); }
 
@@ -95,7 +95,7 @@ protected:
     int shotDamage_ = 1;
 };
 
-namespace shade {
+namespace wisp {
 constexpr Vec2 kBody{18, 24};
 constexpr float kHp = 22;
 constexpr int kXp = 3;
@@ -107,22 +107,21 @@ constexpr float kWarnTime = 0.45f;
 constexpr float kSwoopSpeed = 170;
 constexpr float kSwoopTime = 0.5f;
 constexpr float kAlpha = 0.69f;
-constexpr Color kWarnColor{200, 170, 255, 255};
+constexpr Color kWarnColor{255, 190, 120, 255};
 constexpr float kLightRadius = 20;
-constexpr Color kLightColor{120, 110, 190, 90};
-}  // namespace shade
+constexpr Color kLightColor{255, 150, 70, 90};
+}  // namespace wisp
 
-// Translucent ghost that drifts in arcs and swoops at the hero.
-class Shade final : public Regular {
+// Wisp, a translucent forge spirit that drifts in arcs and swoops at the hero.
+class Wisp final : public Regular {
 public:
-    Shade(Vec2 at, World& world)
-        : Regular("Shade", at, world, shade::kBody, shade::kHp, shade::kXp, true),
-          forest_(world.area() == Area::Forest),
+    Wisp(Vec2 at, World& world)
+        : Regular("Wisp", at, world, wisp::kBody, wisp::kHp, wisp::kXp, true),
           phase_(world.rng().real(0, 2 * kPi)),
-          timer_(world.rng().real(shade::kCooldownMin, shade::kCooldownMax)) {}
+          timer_(world.rng().real(wisp::kCooldownMin, wisp::kCooldownMax)) {}
 
     void update(World& world, float dt) override {
-        using namespace shade;
+        using namespace wisp;
         if (!tick(world, dt)) return;
         timer_ -= dt;
         Vec2 hero = world.player().center();
@@ -159,15 +158,13 @@ public:
     }
 
     void draw(World& world) const override {
-        using namespace shade;
+        using namespace wisp;
         bool swooping = state_ != State::Drift;
         if (swooping) {
-            SpriteId sprite = forest_ ? SpriteId::ShadeForestSwoop : SpriteId::ShadeSwoop;
             int frame = state_ == State::Warn ? 0 : 1;
-            drawBody(world, sprite, frame, {.flip = lock_.x < 0, .alpha = kAlpha});
+            drawBody(world, SpriteId::WispSwoop, frame, {.flip = lock_.x < 0, .alpha = kAlpha});
         } else {
-            SpriteId sprite = forest_ ? SpriteId::ShadeForestFloat : SpriteId::ShadeFloat;
-            drawBody(world, sprite, loopFrame(world, sprite), {.alpha = kAlpha});
+            drawBody(world, SpriteId::WispFloat, loopFrame(world, SpriteId::WispFloat), {.alpha = kAlpha});
         }
         world.addLight(pos, kLightRadius, kLightColor);
         if (state_ == State::Warn) {
@@ -182,7 +179,6 @@ private:
     enum class State { Drift, Warn, Swoop };
 
     State state_ = State::Drift;
-    bool forest_;
     float phase_;
     float timer_;
     Vec2 lock_;
@@ -198,7 +194,7 @@ constexpr float kPulseMin = 1.1f, kPulseMax = 1.6f;
 constexpr float kAimChance = 0.6f;
 constexpr float kAimSpread = 40 * kDeg;
 constexpr int kAttackEvery = 3, kAttackEveryLate = 2;
-constexpr int kLateAttackTier = 2;
+constexpr int kLateAttackTier = 1;
 constexpr float kWarnTime = 0.35f;
 constexpr int kOrbs = 4, kOrbsLate = 8;
 constexpr int kManyOrbsTier = 5;
@@ -410,7 +406,7 @@ constexpr float kCooldownMin = 2.4f, kCooldownMax = 3.2f;
 constexpr float kWarnTime = 0.5f;
 constexpr float kFanStep = 18 * kDeg;
 constexpr int kFan = 3, kFanLate = 5;
-constexpr int kWideFanTier = 7;
+constexpr int kWideFanTier = 8;
 constexpr float kOrbSpeed = 120;
 constexpr float kFadeTime = 0.3f;
 constexpr int kBlinkTries = 8;
@@ -549,10 +545,10 @@ constexpr float kRollLight = 14;
 constexpr float kPlantLight = 30;
 constexpr float kExposedLight = 10;
 constexpr Color kCoreLight{255, 150, 70, 200};
-constexpr Color kOceanCoreLight{120, 230, 210, 160};
+constexpr Color kSeaCoreLight{120, 230, 210, 160};
 }  // namespace tripod
 
-// Sprites of the tripod or, in the Ocean, the sea urchin.
+// Sprites of the tripod or, in the Sea Cave, the sea urchin.
 struct TripodLook {
     SpriteId roll, plant, exposed;
     Color light;
@@ -561,15 +557,15 @@ struct TripodLook {
 constexpr TripodLook kTripodLook{SpriteId::TripodRoll, SpriteId::TripodPlant, SpriteId::TripodExposed,
                                  tripod::kCoreLight};
 constexpr TripodLook kUrchinLook{SpriteId::UrchinRoll, SpriteId::UrchinPlant, SpriteId::UrchinExposed,
-                                 tripod::kOceanCoreLight};
+                                 tripod::kSeaCoreLight};
 
-// Tripod of Hephaestus (a sea urchin in the Ocean): rolls about the room, then plants itself and fires rings of spikes.
+// Tripod (a sea urchin in the Sea Cave): rolls about the room, then plants itself and fires rings of spikes.
 class Tripod final : public Regular {
 public:
     Tripod(Vec2 at, World& world)
-        : Regular(world.area() == Area::Ocean ? "Sea Urchin" : "Tripod", at, world, tripod::kRollBody, tripod::kHp,
+        : Regular(world.area() == Area::Sea ? "Sea Urchin" : "Tripod", at, world, tripod::kRollBody, tripod::kHp,
                   tripod::kXp, false),
-          look_(world.area() == Area::Ocean ? kUrchinLook : kTripodLook),
+          look_(world.area() == Area::Sea ? kUrchinLook : kTripodLook),
           bursts_(1 + tier_ / tripod::kTiersPerBurst) {
         startRolling(world);
     }
@@ -697,7 +693,7 @@ private:
     float rollTime_ = 0;
 };
 
-namespace ker {
+namespace gadfly {
 constexpr Vec2 kBody{16, 24};
 constexpr float kHp = 26;
 constexpr int kXp = 4;
@@ -713,15 +709,16 @@ constexpr float kBrake = 6;
 constexpr Color kWarnColor{170, 240, 255, 255};
 constexpr float kLightRadius = 18;
 constexpr Color kLightColor{150, 200, 230, 80};
-}  // namespace ker
+}  // namespace gadfly
 
-// Ker, a winged death-spirit: a relentless chaser that lunges when close.
-class Ker final : public Regular {
+// Gadfly, Hera's pest: a relentless chaser that lunges when close.
+class Gadfly final : public Regular {
 public:
-    Ker(Vec2 at, const World& world) : Regular("Ker", at, world, ker::kBody, ker::kHp, ker::kXp, true) {}
+    Gadfly(Vec2 at, const World& world)
+        : Regular("Gadfly", at, world, gadfly::kBody, gadfly::kHp, gadfly::kXp, true) {}
 
     void update(World& world, float dt) override {
-        using namespace ker;
+        using namespace gadfly;
         if (!tick(world, dt)) return;
         timer_ -= dt;
         Vec2 hero = world.player().center();
@@ -762,13 +759,13 @@ public:
     }
 
     void draw(World& world) const override {
-        using namespace ker;
+        using namespace gadfly;
         if (state_ == State::Warn || state_ == State::Lunge) {
-            drawBody(world, SpriteId::KerLunge, state_ == State::Warn ? 0 : 1, {.flip = lock_.x < 0});
+            drawBody(world, SpriteId::GadflyLunge, state_ == State::Warn ? 0 : 1, {.flip = lock_.x < 0});
         } else {
             Vec2 hero = world.player().center();
             bool left = std::abs(vel.x) > 1 ? vel.x < 0 : hero.x < pos.x;
-            drawBody(world, SpriteId::KerFly, loopFrame(world, SpriteId::KerFly), {.flip = left});
+            drawBody(world, SpriteId::GadflyFly, loopFrame(world, SpriteId::GadflyFly), {.flip = left});
         }
         world.addLight(pos, kLightRadius, kLightColor);
         if (state_ == State::Warn) {
@@ -784,7 +781,7 @@ private:
 
     // Slows to a stop while still drifting.
     void brake(World& world, float dt) {
-        vel *= std::exp(-ker::kBrake * dt);
+        vel *= std::exp(-gadfly::kBrake * dt);
         move(world, vel, dt);
     }
 
@@ -814,11 +811,25 @@ constexpr float kSidestepTime = 0.5f;
 constexpr Color kWarnColor{255, 240, 200, 255};
 }  // namespace spartos
 
-// Spartos, a skeleton hoplite: lies as a bone pile, rises to chase and lunge, and collapses once before dying.
+// Name and sprites of a spartos or an automaton.
+struct SpartosLook {
+    const char* name;
+    SpriteId pile, rise, walk, lunge;
+};
+
+constexpr SpartosLook kSpartosLook{"Spartos", SpriteId::SpartosPile, SpriteId::SpartosRise, SpriteId::SpartosWalk,
+                                   SpriteId::SpartosLunge};
+constexpr SpartosLook kAutomatonLook{"Automaton", SpriteId::AutomatonPile, SpriteId::AutomatonRise,
+                                     SpriteId::AutomatonWalk, SpriteId::AutomatonLunge};
+
+// Spartos, a sown hoplite (or an automaton of scrap bronze): lies as a heap, rises to chase and lunge, and
+// collapses once before dying. A summoned one rises at once.
 class Spartos final : public Regular {
 public:
-    Spartos(Vec2 at, const World& world)
-        : Regular("Spartos", at, world, spartos::kStandBody, spartos::kHp, spartos::kXp, false) {
+    Spartos(Vec2 at, const World& world, const SpartosLook& look, bool summoned)
+        : Regular(look.name, at, world, spartos::kStandBody, spartos::kHp, spartos::kXp, false),
+          look_(look),
+          awake_(summoned) {
         lieDown();
         touchHurts = false;
     }
@@ -898,15 +909,15 @@ public:
         using namespace spartos;
         BodyLook look{.flip = !facingRight_};
         if (!standing_) {
-            drawBody(world, SpriteId::SpartosPile, 0, look);
+            drawBody(world, look_.pile, 0, look);
         } else if (state_ == State::Rising) {
-            int frame = world.theme().frameFor(SpriteId::SpartosRise, elapsed(timer_, kRiseTime));
-            drawBody(world, SpriteId::SpartosRise, frame, look);
+            int frame = world.theme().frameFor(look_.rise, elapsed(timer_, kRiseTime));
+            drawBody(world, look_.rise, frame, look);
         } else if (state_ == State::Warn || state_ == State::Lunge) {
-            drawBody(world, SpriteId::SpartosLunge, 0, look);
+            drawBody(world, look_.lunge, 0, look);
         } else {
-            int frame = state_ == State::Chase ? loopFrame(world, SpriteId::SpartosWalk) : 0;
-            drawBody(world, SpriteId::SpartosWalk, frame, look);
+            int frame = state_ == State::Chase ? loopFrame(world, look_.walk) : 0;
+            drawBody(world, look_.walk, frame, look);
         }
         if (state_ == State::Warn) {
             float p = elapsed(timer_, kWarnTime);
@@ -960,16 +971,166 @@ private:
         }
     }
 
+    SpartosLook look_;
     State state_ = State::Dormant;
     float timer_ = 0;
     float stuck_ = 0;
     float sidestep_ = 0;
     float sideSign_ = 1;
     Vec2 lock_;
-    bool awake_ = false;
+    bool awake_;
     bool standing_ = true;
     bool collapsedOnce_ = false;
     bool facingRight_ = false;
+};
+
+namespace bull {
+constexpr Vec2 kBody{28, 22};
+constexpr float kHp = 60;
+constexpr int kXp = 8;
+constexpr float kWalkSpeed = 42;
+constexpr float kStopDistance = 30;
+constexpr float kCooldownMin = 1.6f, kCooldownMax = 2.6f;
+constexpr float kChargeRange = 230;
+constexpr float kPawTime = 0.75f;
+constexpr float kChargeSpeed = 300;
+constexpr float kChargeTime = 1.0f;
+constexpr float kLaneLength = 180;
+constexpr float kLaneHalfWidth = 11;
+constexpr float kBreathWarn = 0.35f;
+constexpr float kBreathTime = 0.7f;
+constexpr float kBreathEvery = 0.07f;
+constexpr float kBreathSpread = 22 * kDeg;
+constexpr float kBreathSpeed = 150;
+constexpr float kBreathLife = 0.55f;
+constexpr float kBreathRadius = 5;
+constexpr float kRecoverTime = 0.8f;
+constexpr float kWallShake = 3;
+constexpr Color kWarnColor{255, 140, 60, 255};
+constexpr Color kFlame{255, 150, 50, 255};
+constexpr float kLightRadius = 22;
+constexpr Color kLightColor{255, 140, 60, 140};
+}  // namespace bull
+
+// Bronze Bull: plods after the hero, paws the ground, charges along a lane, then stops to breathe a short
+// cone of fire.
+class Bull final : public Regular {
+public:
+    Bull(Vec2 at, World& world)
+        : Regular("Bronze Bull", at, world, bull::kBody, bull::kHp, bull::kXp, false),
+          timer_(world.rng().real(bull::kCooldownMin, bull::kCooldownMax)) {}
+
+    void update(World& world, float dt) override {
+        using namespace bull;
+        if (!tick(world, dt)) return;
+        timer_ -= dt;
+        Vec2 hero = world.player().center();
+        switch (state_) {
+        case State::Walk:
+            if (distance(pos, hero) > kStopDistance) {
+                vel = heading(pos, hero) * kWalkSpeed * speedScale_;
+                move(world, vel, dt);
+            }
+            if (timer_ <= 0 && distance(pos, hero) < kChargeRange) {
+                state_ = State::Paw;
+                timer_ = kPawTime;
+                lock_ = heading(pos, hero);
+                vel = {};
+                announce(world);
+            }
+            break;
+        case State::Paw:
+            if (timer_ <= 0) {
+                state_ = State::Charge;
+                timer_ = kChargeTime;
+                vel = lock_ * kChargeSpeed * speedScale_;
+            }
+            break;
+        case State::Charge: {
+            MoveResult hit = move(world, vel, dt);
+            if (hit.hitX || hit.hitY) world.shake(kWallShake);
+            if (timer_ <= 0 || hit.hitX || hit.hitY) {
+                state_ = State::BreathWarn;
+                timer_ = kBreathWarn;
+                vel = {};
+                lock_ = heading(pos, hero);
+                announce(world);
+            }
+            break;
+        }
+        case State::BreathWarn:
+            if (timer_ <= 0) {
+                state_ = State::Breath;
+                timer_ = kBreathTime;
+                puff_ = 0;
+            }
+            break;
+        case State::Breath:
+            puff_ -= dt;
+            while (puff_ <= 0) {
+                puff_ += kBreathEvery;
+                Vec2 dir = rotated(lock_, world.rng().real(-kBreathSpread, kBreathSpread));
+                world.enemyShot(pos + lock_ * (size.x / 2), dir, kBreathSpeed * speedScale_, ShotLook::Fire, kFlame,
+                                shotDamage_, kBreathRadius, kBreathLife);
+            }
+            if (timer_ <= 0) {
+                state_ = State::Recover;
+                timer_ = kRecoverTime;
+            }
+            break;
+        case State::Recover:
+            if (timer_ <= 0) {
+                state_ = State::Walk;
+                timer_ = world.rng().real(kCooldownMin, kCooldownMax);
+            }
+            break;
+        }
+        if (state_ == State::Walk && std::abs(vel.x) > 1) facingRight_ = vel.x > 0;
+        else if (state_ != State::Walk && state_ != State::Recover) facingRight_ = lock_.x > 0;
+    }
+
+    void draw(World& world) const override {
+        using namespace bull;
+        BodyLook look{.flip = !facingRight_};
+        switch (state_) {
+        case State::Walk: drawBody(world, SpriteId::BullWalk, loopFrame(world, SpriteId::BullWalk), look); break;
+        case State::Paw:
+        case State::Recover: drawBody(world, SpriteId::BullWalk, 0, look); break;
+        case State::Charge: drawBody(world, SpriteId::BullCharge, loopFrame(world, SpriteId::BullCharge), look); break;
+        case State::BreathWarn: drawBody(world, SpriteId::BullBreath, 0, look); break;
+        case State::Breath: drawBody(world, SpriteId::BullBreath, 1, look); break;
+        }
+        world.addLight(pos, kLightRadius * (state_ == State::Breath ? 2.f : 1.f), kLightColor);
+        if (state_ == State::Paw) {
+            float p = elapsed(timer_, kPawTime);
+            Vec2 from = pos, to = pos + lock_ * kLaneLength;
+            Vec2 side = Vec2{-lock_.y, lock_.x} * kLaneHalfWidth;
+            Color c = kWarnColor.faded(0.35f + 0.65f * p);
+            world.drawAfterLighting([&world, from, to, side, c] {
+                Gfx& gfx = world.gfx();
+                gfx.line(from + side, to + side, c.faded(0.5f));
+                gfx.line(from - side, to - side, c.faded(0.5f));
+                gfx.line(from, to, c);
+            });
+            drawWarning(world, p, kWarnColor);
+        }
+        if (state_ == State::BreathWarn) {
+            float p = elapsed(timer_, kBreathWarn);
+            drawWarning(world, p, kFlame);
+            drawAim(world, rotated(lock_, kBreathSpread), p, kFlame);
+            drawAim(world, rotated(lock_, -kBreathSpread), p, kFlame);
+        }
+        drawHealthBar(world);
+    }
+
+private:
+    enum class State { Walk, Paw, Charge, BreathWarn, Breath, Recover };
+
+    State state_ = State::Walk;
+    float timer_;
+    float puff_ = 0;
+    Vec2 lock_{1, 0};
+    bool facingRight_ = true;
 };
 
 }  // namespace
@@ -1067,18 +1228,20 @@ void Enemy::drawWarning(World& world, float progress, Color color) const {
     });
 }
 
-std::unique_ptr<Enemy> makeEnemy(EnemyKind kind, Vec2 pos, World& world) {
+std::unique_ptr<Enemy> makeEnemy(EnemyKind kind, Vec2 pos, World& world, bool summoned) {
     switch (kind) {
     case EnemyKind::Jelly: return std::make_unique<Jellyfish>(pos, world);
     case EnemyKind::Bird: return std::make_unique<Bird>(pos, world);
     case EnemyKind::Nephele: return std::make_unique<Nephele>(pos, world);
     case EnemyKind::Tripod: return std::make_unique<Tripod>(pos, world);
-    case EnemyKind::Ker: return std::make_unique<Ker>(pos, world);
-    case EnemyKind::Spartos: return std::make_unique<Spartos>(pos, world);
-    case EnemyKind::Shade:
+    case EnemyKind::Gadfly: return std::make_unique<Gadfly>(pos, world);
+    case EnemyKind::Spartos: return std::make_unique<Spartos>(pos, world, kSpartosLook, summoned);
+    case EnemyKind::Automaton: return std::make_unique<Spartos>(pos, world, kAutomatonLook, summoned);
+    case EnemyKind::Bull: return std::make_unique<Bull>(pos, world);
+    case EnemyKind::Wisp:
     case EnemyKind::Count: break;
     }
-    return std::make_unique<Shade>(pos, world);
+    return std::make_unique<Wisp>(pos, world);
 }
 
 }  // namespace hh

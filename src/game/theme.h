@@ -35,10 +35,11 @@ enum class AreaSprite {
 };
 
 constexpr SpriteId areaSprite(Area area, AreaSprite which) {
-    return static_cast<SpriteId>(static_cast<int>(SpriteId::HadesFloor) +
+    return static_cast<SpriteId>(static_cast<int>(SpriteId::SeaFloor) +
                                  static_cast<int>(area) * static_cast<int>(AreaSprite::Count) +
                                  static_cast<int>(which));
 }
+static_assert(areaSprite(Area::Olympus, AreaSprite::Emblem) == SpriteId::OlympusEmblem);
 
 // Interface colours a theme sets in theme.cfg.
 enum class ThemeColor {

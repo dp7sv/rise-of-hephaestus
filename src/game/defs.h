@@ -10,15 +10,15 @@ inline constexpr float kWall = 16;
 inline constexpr float kDoorHalfWidth = 36;
 inline constexpr float kTick = 1.f / 60;
 inline constexpr int kGridSize = 8;
-inline constexpr int kAreaCount = 4;
+inline constexpr int kAreaCount = 5;
 inline constexpr int kFloorsPerArea = 2;
 
-enum class Area { Hades, Ocean, Forest, Olympus };
+enum class Area { Sea, Lemnos, Etna, Road, Olympus };
 enum class RoomKind { Start, Combat, Treasure, Shop, Portal, Boss };
-enum class FireType { Phlegethon, Lethe, Acheron };
+enum class FireType { Forge, Quench, Temper };
 
 // What dealt a hit to an enemy.
-enum class Hit { Fire, Frost, Drain, Sword };
+enum class Hit { Fire, Frost, Drain, Hammer };
 
 enum class Dir { North, East, South, West };
 

@@ -16,7 +16,7 @@ enum class PropKind {
     Rock, Trunk, Torch, Count
 };
 
-enum class EnemyKind { Shade, Jelly, Bird, Nephele, Tripod, Ker, Spartos, Count };
+enum class EnemyKind { Wisp, Jelly, Bird, Nephele, Tripod, Gadfly, Spartos, Automaton, Bull, Count };
 
 // Names used in room files, e.g. "lava_small" or "spartos".
 std::string_view propName(PropKind kind);
@@ -60,7 +60,7 @@ private:
     std::array<std::vector<RoomTemplate>, kAreaCount> areas_;
 };
 
-// File stem of an area's room file: hades, ocean, forest, olympus.
+// File stem of an area's room file: sea, lemnos, etna, road, olympus.
 std::string_view areaFileName(Area area);
 
 }  // namespace hh

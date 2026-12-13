@@ -111,9 +111,9 @@ constexpr int kTorchEdgeTiles = 2;
 constexpr Vec2 kHermesSpot{256, 146};
 constexpr float kHermesShadow = 22;
 constexpr std::array<const char*, 4> kHermesLines = {
-    "Hermes: Coin for the road, traveller? Everything here has crossed at least one underworld.",
-    "Hermes: Ah, a paying customer. Or a thief. I am the god of both, so either way, welcome.",
-    "Hermes: Revenge on my uncle? Bold. Buy something sturdy, and do not mention where you got it.",
+    "Hermes: Brother! Still limping, still scowling. Coin first, family business after.",
+    "Hermes: I run Hera's errands too, you know. I will tell her you bought nothing. Prove me wrong.",
+    "Hermes: A smith buying someone else's work? Your secret is safe with me. Well. With everyone.",
     "Hermes: Fair prices, fast feet. You bring the obols, I bring the miracles.",
 };
 
@@ -209,8 +209,8 @@ bool stopsShots(PropType t) {
 
 Hit hitFor(FireType fire) {
     switch (fire) {
-        case FireType::Lethe: return Hit::Frost;
-        case FireType::Acheron: return Hit::Drain;
+        case FireType::Quench: return Hit::Frost;
+        case FireType::Temper: return Hit::Drain;
         default: return Hit::Fire;
     }
 }
@@ -606,7 +606,7 @@ void World::updateShots(float dt) {
                 touched = circleOverlapsRect(s.pos, s.radius, footRect(prop, i));
             }
             if (!touched) continue;
-            if (s.fromPlayer && s.fire == FireType::Phlegethon && prop.type() == PropType::Bush) damageBush(prop);
+            if (s.fromPlayer && s.fire == FireType::Forge && prop.type() == PropType::Bush) damageBush(prop);
             burst(s.pos, kSparkGrey, 4, 50);
             s.dead = true;
             break;
@@ -847,7 +847,11 @@ void World::reapEnemies() {
         enemies.erase(living, enemies.end());
 
         for (auto& e : fallen) {
-            if (e->boss) killAllEnemies();
+            if (e->boss) {
+                killAllEnemies();
+                SDL_Log("%.*s defeated %.1f s into the floor, level %d", static_cast<int>(e->name.size()),
+                        e->name.data(), time_, player_.stats.level);
+            }
             e->onDeath(*this);
             player_.addXp(*this, e->xp);
             player_.stats.kills++;
@@ -1051,7 +1055,7 @@ int World::meleeSweep(Vec2 origin, Vec2 dir, float reach, float halfAngle, float
     for (size_t i = 0; i < enemies.size(); ++i) {
         Enemy& e = *enemies[i];
         if (e.dead || e.spawning() || !rectInWedge(origin, facing, reach, halfAngle, e.body())) continue;
-        if (!e.hurt(*this, damage, facing * knockback, Hit::Sword)) continue;
+        if (!e.hurt(*this, damage, facing * knockback, Hit::Hammer)) continue;
         hits++;
         Vec2 at = e.pos - Vec2{rng().real(-kDamageJitter, kDamageJitter), e.size.y / 2};
         floatText(at, std::to_string(std::max(1L, std::lround(damage))), kDamageColor);
@@ -1489,9 +1493,9 @@ void World::drawShot(const Projectile& s) {
     float angle = degrees(angleOf(s.vel));
     switch (s.look) {
         case ShotLook::Fire: {
-            SpriteId id = s.fire == FireType::Lethe     ? SpriteId::ShotLethe
-                          : s.fire == FireType::Acheron ? SpriteId::ShotAcheron
-                                                        : SpriteId::ShotPhlegethon;
+            SpriteId id = s.fire == FireType::Quench    ? SpriteId::ShotQuench
+                          : s.fire == FireType::Temper ? SpriteId::ShotTemper
+                                                        : SpriteId::ShotForge;
             float k = s.radius / kFireShotRadius;
             t.draw(g, id, t.frameAt(id, s.age), s.pos, {.angleDeg = angle}, {k, k});
             break;

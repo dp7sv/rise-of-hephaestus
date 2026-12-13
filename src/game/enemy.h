@@ -61,7 +61,7 @@ public:
     bool invulnerable = false;
     // True for things lying on the floor, drawn beneath everything that stands.
     bool flat = false;
-    // False for things that must not keep the doors shut, like Charybdis.
+    // False for things that must not keep the doors shut, like the Whirlpool.
     bool blocksClear = true;
     // False while the body should not hurt on touch.
     bool touchHurts = true;
@@ -85,8 +85,8 @@ private:
     Color bodyTint(const BodyLook& look) const;
 };
 
-// Creates a regular enemy scaled for the world's tier.
-std::unique_ptr<Enemy> makeEnemy(EnemyKind kind, Vec2 pos, World& world);
+// Creates a regular enemy scaled for the world's tier. A summoned one skips lying dormant.
+std::unique_ptr<Enemy> makeEnemy(EnemyKind kind, Vec2 pos, World& world, bool summoned = false);
 
 // Spawns the area's boss, and anything that fights beside it, into the current room.
 void spawnBoss(World& world);

@@ -29,8 +29,8 @@ constexpr float kForgeLife = 1.0f;
 constexpr float kShotMuzzle = 10;
 constexpr float kTwinOffset = 5;
 constexpr float kTwinDamageScale = 0.7f;
-constexpr float kLetheDamageScale = 0.6f;
-constexpr float kAcheronDamageScale = 0.4f;
+constexpr float kQuenchDamageScale = 0.6f;
+constexpr float kTemperDamageScale = 0.4f;
 constexpr float kFireGain = 0.5f;
 
 constexpr float kMeleeCooldown = 0.42f;
@@ -38,9 +38,9 @@ constexpr float kMeleeReach = 36;
 constexpr float kMeleeHalfAngle = 60 * kPi / 180;
 constexpr float kMeleeDamageScale = 2.2f;
 constexpr float kMeleeKnockback = 220;
-constexpr float kAresReach = 44;
-constexpr float kAresHalfAngle = 80 * kPi / 180;
-constexpr float kAresDamageScale = 1.6f;
+constexpr float kMaulReach = 44;
+constexpr float kMaulHalfAngle = 80 * kPi / 180;
+constexpr float kMaulDamageScale = 1.6f;
 constexpr float kSlashTime = 0.16f;
 
 constexpr float kHurtSafety = 1.1f;
@@ -75,6 +75,7 @@ constexpr HeroSet kIdle{SpriteId::HeroIdleDown, SpriteId::HeroIdleSide, SpriteId
 constexpr HeroSet kWalk{SpriteId::HeroWalkDown, SpriteId::HeroWalkSide, SpriteId::HeroWalkUp};
 constexpr HeroSet kCast{SpriteId::HeroCastDown, SpriteId::HeroCastSide, SpriteId::HeroCastUp};
 constexpr HeroSet kSlash{SpriteId::HeroSlashDown, SpriteId::HeroSlashSide, SpriteId::HeroSlashUp};
+constexpr HeroSet kDash{SpriteId::HeroDashDown, SpriteId::HeroDashSide, SpriteId::HeroDashUp};
 
 // Picks the down, side or up sprite of a set for the dominant axis of a direction; side mirrors for left.
 SpriteId cardinal(const HeroSet& set, Vec2 dir, bool& flip) {
@@ -95,7 +96,7 @@ void Player::reset() {
     god = keepGod;
 }
 
-// Advances one tick: movement, dodge, flames, sword and timers.
+// Advances one tick: movement, dodge, flames, hammer and timers.
 void Player::update(World& world, const Input& input, float dt) {
     if (dead()) {
         deathTimer_ += dt;
@@ -126,7 +127,7 @@ void Player::update(World& world, const Input& input, float dt) {
     updateMelee(world, input, dt);
 }
 
-// Ages the dodge afterimages and drops new ones while rolling.
+// Ages the dash afterimages and drops new ones while dashing.
 void Player::updateTrail(const Theme& theme, float dt) {
     for (Afterimage& a : trail_) a.life = std::max(a.life - dt, 0.f);
     if (!dodging()) {
@@ -143,7 +144,7 @@ void Player::updateTrail(const Theme& theme, float dt) {
     a.life = kTrailLife;
 }
 
-// Walks, rolls and applies pushes through the world's collision.
+// Walks, dashes and applies pushes through the world's collision.
 void Player::updateMovement(World& world, const Input& input, float dt) {
     bool canAct = poseTimer_ <= 0;
     Vec2 velocity = external_ + knockback_;
@@ -192,10 +193,10 @@ void Player::updateFire(World& world, const Input& input, float dt) {
     fireCooldown_ = std::max(fireCooldown_ + 1 / stats.fireRate, 0.f);
 
     Vec2 dir = normalized(input.aim);
-    bool forge = stats.has(ItemId::HephaestusForge);
+    bool forge = stats.has(ItemId::GreatBellows);
     float damage = stats.damage;
-    if (fire == FireType::Lethe) damage *= kLetheDamageScale;
-    if (fire == FireType::Acheron) damage *= kAcheronDamageScale;
+    if (fire == FireType::Quench) damage *= kQuenchDamageScale;
+    if (fire == FireType::Temper) damage *= kTemperDamageScale;
 
     Projectile shot;
     shot.pos = center() + dir * kShotMuzzle;
@@ -222,22 +223,22 @@ void Player::updateFire(World& world, const Input& input, float dt) {
     }
 
     fireAnimTimer_ = kCastTime;
-    world.audio().play(fire == FireType::Lethe     ? Sfx::FireFrost
-                       : fire == FireType::Acheron ? Sfx::FireSoul
+    world.audio().play(fire == FireType::Quench     ? Sfx::FireFrost
+                       : fire == FireType::Temper ? Sfx::FireSoul
                                                    : Sfx::Fireball,
                        kFireGain);
 }
 
-// Swings the sword in the facing direction.
+// Swings the hammer in the facing direction.
 void Player::updateMelee(World& world, const Input& input, float) {
     if (!input.melee || poseTimer_ > 0 || dodging() || meleeCooldown_ > 0) return;
-    bool ares = stats.has(ItemId::AresEdge);
+    bool maul = stats.has(ItemId::CyclopsMaul);
     meleeCooldown_ = kMeleeCooldown;
     slashDir_ = facing;
     slashTimer_ = kSlashTime;
-    float damage = stats.damage * kMeleeDamageScale * (ares ? kAresDamageScale : 1);
-    world.meleeSweep(center(), slashDir_, ares ? kAresReach : kMeleeReach,
-                     ares ? kAresHalfAngle : kMeleeHalfAngle, damage, kMeleeKnockback);
+    float damage = stats.damage * kMeleeDamageScale * (maul ? kMaulDamageScale : 1);
+    world.meleeSweep(center(), slashDir_, maul ? kMaulReach : kMeleeReach,
+                     maul ? kMaulHalfAngle : kMeleeHalfAngle, damage, kMeleeKnockback);
     world.audio().play(Sfx::Slash);
 }
 
@@ -359,8 +360,13 @@ Player::Pose Player::currentPose(const Theme& theme) const {
         p.frame = theme.frameFor(p.sprite, 1 - fireAnimTimer_ / kCastTime);
         return p;
     }
-    if (moving_ || dodging()) {
-        p.sprite = cardinal(kWalk, dodging() ? dodgeDir_ : facing, p.flip);
+    if (dodging()) {
+        p.sprite = cardinal(kDash, dodgeDir_, p.flip);
+        p.frame = theme.frameFor(p.sprite, 1 - dodgeTimer_ / kDodgeTime);
+        return p;
+    }
+    if (moving_) {
+        p.sprite = cardinal(kWalk, facing, p.flip);
     } else {
         p.sprite = cardinal(kIdle, facing, p.flip);
     }
@@ -368,7 +374,7 @@ Player::Pose Player::currentPose(const Theme& theme) const {
     return p;
 }
 
-// Draws the shadow, afterimages, hero sprite, hand light, Aegis ring and sword swoosh.
+// Draws the shadow, afterimages, hero sprite, hand light, Aegis ring and hammer swoosh.
 void Player::draw(World& world) const {
     Gfx& gfx = world.gfx();
     const Theme& theme = world.theme();
@@ -399,9 +405,9 @@ void Player::draw(World& world) const {
 // Queues fx.slash along the swing, stepped through its frames and scaled to the melee reach and width.
 void Player::drawSlash(World& world) const {
     const Theme& theme = world.theme();
-    bool ares = stats.has(ItemId::AresEdge);
-    float reach = ares ? kAresReach : kMeleeReach;
-    float half = ares ? kAresHalfAngle : kMeleeHalfAngle;
+    bool maul = stats.has(ItemId::CyclopsMaul);
+    float reach = maul ? kMaulReach : kMeleeReach;
+    float half = maul ? kMaulHalfAngle : kMeleeHalfAngle;
     Vec2 size = theme.size(SpriteId::FxSlash);
     float sx = reach / std::max(size.x, 1.f);
     float sy = sx * std::sin(half) / std::sin(kMeleeHalfAngle);

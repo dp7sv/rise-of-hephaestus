@@ -42,74 +42,74 @@ constexpr SectionDef kTitleSections[] = {
     {2, 0, {{{}, {kArpI}, {kDrone15}, {}, {}, {}}}},
 };
 
-// --- Hades: E Phrygian, sparse, a low drone and a distant drum.
-constexpr const char* kHadesOst = "1:3 2:3 1:2 .:4 5,:2 1:2";
-constexpr const char* kHadesDrum = "D:6 ?T ?T .:8";
-constexpr const char* kHadesMel =
+// --- Lemnos: E Phrygian, sparse, a low drone and a distant drum.
+constexpr const char* kLemnosOst = "1:3 2:3 1:2 .:4 5,:2 1:2";
+constexpr const char* kLemnosDrum = "D:6 ?T ?T .:8";
+constexpr const char* kLemnosMel =
     "5:4 6:2 5:2  4:3 3 2:4  3:2 4:2 5:4  .:8  1':4 7:2 6:2  5:3 6 5:4  4:2 3:2 2:2 3:2  1:8";
-constexpr const char* kHadesOstB = "1:2 b5,:2 .:4 2:2 1:2 .:4";
-constexpr const char* kHadesPad = "[1 3 b5]:16 [2 4 6]:16";
-constexpr const char* kHadesBell = ".:8 ?1':8 .:8 ?b5:8";
+constexpr const char* kLemnosOstB = "1:2 b5,:2 .:4 2:2 1:2 .:4";
+constexpr const char* kLemnosPad = "[1 3 b5]:16 [2 4 6]:16";
+constexpr const char* kLemnosBell = ".:8 ?1':8 .:8 ?b5:8";
 
-constexpr SectionDef kHadesSections[] = {
-    {4, 0, {{{}, {kHadesOst}, {kDrone15}, {}, {kHadesDrum}, {}}}},
-    {8, 0, {{{kHadesMel}, {kHadesOst}, {kDrone15}, {}, {kHadesDrum}, {}}}},
-    {4, 0, {{{}, {kHadesOstB}, {"[1 b5]:32"}, {kHadesPad}, {kHadesDrum}, {kHadesBell}}}},
+constexpr SectionDef kLemnosSections[] = {
+    {4, 0, {{{}, {kLemnosOst}, {kDrone15}, {}, {kLemnosDrum}, {}}}},
+    {8, 0, {{{kLemnosMel}, {kLemnosOst}, {kDrone15}, {}, {kLemnosDrum}, {}}}},
+    {4, 0, {{{}, {kLemnosOstB}, {"[1 b5]:32"}, {kLemnosPad}, {kLemnosDrum}, {kLemnosBell}}}},
     {2, 0, {{{}, {}, {kDrone15}, {}, {"D:16"}, {}}}},
 };
 
-// --- Ocean: D Dorian in a rolling 6/8 of lyre arpeggios.
-constexpr const char* kOceanArpIntro = "1 5 1' 3' 1' 5  1 5 1' 3' 1' 5  4, 1 4 6 4 1  4, 1 4 6 4 1";
-constexpr const char* kOceanArpA =
+// --- Sea: D Dorian in a rolling 6/8 of lyre arpeggios.
+constexpr const char* kSeaArpIntro = "1 5 1' 3' 1' 5  1 5 1' 3' 1' 5  4, 1 4 6 4 1  4, 1 4 6 4 1";
+constexpr const char* kSeaArpA =
     "1 5 1' 3' 1' 5  1 5 1' 3' 1' 5  1 5 1' 3' 1' 5  5, 2 5 7 5 2 "
     "4, 1 4 6 4 1  1 5 1' 3' 1' 5  7, 4 7 2' 7 4  1 5 1' 3' 1' 5";
-constexpr const char* kOceanArpB =
+constexpr const char* kSeaArpB =
     "3 7 3' 5' 3' 7  4, 1 4 6 4 1  5, 2 5 7 5 2  7, 4 7 2' 7 4 "
     "3 7 3' 5' 3' 7  7, 4 7 2' 7 4  4, 1 4 6 4 1  5, 2 5 7 5 2";
-constexpr const char* kOceanMelA = "5:3 6:2 5  4:2 3 2:3  1:2 2 3:2 4  5:6  6:3 7:2 6  5:2 4 3:3  2:2 3 4:2 2  1:6";
-constexpr const char* kOceanMelB =
+constexpr const char* kSeaMelA = "5:3 6:2 5  4:2 3 2:3  1:2 2 3:2 4  5:6  6:3 7:2 6  5:2 4 3:3  2:2 3 4:2 2  1:6";
+constexpr const char* kSeaMelB =
     "3':3 2':2 1'  7:3 6:3  5:2 6 7:2 1'  2':6  3':3 4':2 3'  2':2 1' 7:3  6:2 7 1':2 6  5:6";
-constexpr const char* kOceanCounter = "3:12 2:12 1:12 2:6 1:6";
-constexpr const char* kOceanPadIntro = "[1 3 5]:12 [4 6 1']:12";
-constexpr const char* kOceanPadA = "[1 3 5]:18 [5, 7, 2]:6 [4 6 1']:6 [1 3 5]:6 [7, 2 4]:6 [1 3 5]:6";
-constexpr const char* kOceanPadB =
+constexpr const char* kSeaCounter = "3:12 2:12 1:12 2:6 1:6";
+constexpr const char* kSeaPadIntro = "[1 3 5]:12 [4 6 1']:12";
+constexpr const char* kSeaPadA = "[1 3 5]:18 [5, 7, 2]:6 [4 6 1']:6 [1 3 5]:6 [7, 2 4]:6 [1 3 5]:6";
+constexpr const char* kSeaPadB =
     "[3 5 7]:6 [4 6 1']:6 [5 7 2']:6 [7, 2 4]:6 [3 5 7]:6 [7, 2 4]:6 [4 6 1']:6 [5 7 2']:6";
-constexpr const char* kOceanDrone = "[1 5]:12";
-constexpr const char* kOceanDrumIntro = "?S:6 ?S:3 ?S:3";
-constexpr const char* kOceanDrumA = "D:2 ?S ?S:2 ?S  ?T:2 ?S ?S:2 ?S";
-constexpr const char* kOceanDrumB = "D:3 ?T:3 ?D:2 ?T ?T:3";
+constexpr const char* kSeaDrone = "[1 5]:12";
+constexpr const char* kSeaDrumIntro = "?S:6 ?S:3 ?S:3";
+constexpr const char* kSeaDrumA = "D:2 ?S ?S:2 ?S  ?T:2 ?S ?S:2 ?S";
+constexpr const char* kSeaDrumB = "D:3 ?T:3 ?D:2 ?T ?T:3";
 
-constexpr SectionDef kOceanSections[] = {
-    {4, 0, {{{kOceanArpIntro}, {}, {}, {kOceanPadIntro}, {kOceanDrone}, {kOceanDrumIntro}}}},
-    {8, 0, {{{kOceanArpA}, {}, {kOceanMelA}, {kOceanPadA}, {kOceanDrone}, {kOceanDrumA}}}},
-    {8, 0, {{{kOceanArpB}, {kOceanMelB}, {}, {kOceanPadB}, {kOceanDrone}, {kOceanDrumB}}}},
-    {8, 0, {{{kOceanArpA}, {kOceanMelA}, {kOceanCounter}, {kOceanPadA}, {kOceanDrone}, {kOceanDrumB}}}},
-    {4, 0, {{{kOceanArpIntro}, {}, {}, {kOceanPadIntro}, {kOceanDrone}, {}}}},
+constexpr SectionDef kSeaSections[] = {
+    {4, 0, {{{kSeaArpIntro}, {}, {}, {kSeaPadIntro}, {kSeaDrone}, {kSeaDrumIntro}}}},
+    {8, 0, {{{kSeaArpA}, {}, {kSeaMelA}, {kSeaPadA}, {kSeaDrone}, {kSeaDrumA}}}},
+    {8, 0, {{{kSeaArpB}, {kSeaMelB}, {}, {kSeaPadB}, {kSeaDrone}, {kSeaDrumB}}}},
+    {8, 0, {{{kSeaArpA}, {kSeaMelA}, {kSeaCounter}, {kSeaPadA}, {kSeaDrone}, {kSeaDrumB}}}},
+    {4, 0, {{{kSeaArpIntro}, {}, {}, {kSeaPadIntro}, {kSeaDrone}, {}}}},
 };
 
-// --- Forest: G Mixolydian, lighter, with a borrowed flat sixth for unease.
-constexpr const char* kForestOstIntro = "1 . 5 1' 3' . 5 .  7, . 4 7 2' . 4 .";
-constexpr const char* kForestOst =
+// --- Road: G Mixolydian, lighter, with a borrowed flat sixth for unease.
+constexpr const char* kRoadOstIntro = "1 . 5 1' 3' . 5 .  7, . 4 7 2' . 4 .";
+constexpr const char* kRoadOst =
     "1 . 5 1' 3' . 5 .  1 . 5 1' 3' . 5 .  7, . 4 7 2' . 4 .  1 . 5 1' 3' . 5 . "
     "4, . 1 4 6 . 1 .  1 . 5 1' 3' . 5 .  7, . 4 7 2' . 4 .  1 . 5 1' 3' . 5 .";
-constexpr const char* kForestMelA =
+constexpr const char* kRoadMelA =
     "5 6 5 4 3:2 1:2  2 3 4 2 5:4  5 6 7 6 5 4 3 4  5:6 .:2 "
     "1' 7 6 5 6:2 4:2  5 4 3 2 3:4  4 3 2 1 7, 1 2 7,  1:6 .:2";
-constexpr const char* kForestMelB =
+constexpr const char* kRoadMelB =
     "5:3 b6 5:4  4:3 b3 1:4  1':3 7 6:2 5:2  5:6 .:2 "
     "1':3 7 b6:2 5:2  b3:3 4 b6:4  4 3 4 5 6 5 4 3  2:8";
-constexpr const char* kForestPadB = "[1 3 5]:8 [b6, 1 b3]:8 [4 6 1']:8 [5 7 2']:8";
-constexpr const char* kForestCounter = ".:4 5:2 3:2 .:4 4:2 2:2 .:4 5:2 3:2 .:4 1:4";
-constexpr const char* kForestDrumIntro = "?D . ?T . ?K . ?T .";
-constexpr const char* kForestDrumA = "D . T ?T K . T ?K";
-constexpr const char* kForestDrumB = "?D:4 .:2 ?K ?K";
+constexpr const char* kRoadPadB = "[1 3 5]:8 [b6, 1 b3]:8 [4 6 1']:8 [5 7 2']:8";
+constexpr const char* kRoadCounter = ".:4 5:2 3:2 .:4 4:2 2:2 .:4 5:2 3:2 .:4 1:4";
+constexpr const char* kRoadDrumIntro = "?D . ?T . ?K . ?T .";
+constexpr const char* kRoadDrumA = "D . T ?T K . T ?K";
+constexpr const char* kRoadDrumB = "?D:4 .:2 ?K ?K";
 
-constexpr SectionDef kForestSections[] = {
-    {2, 0, {{{}, {kForestOstIntro}, {kDrone15}, {}, {kForestDrumIntro}, {}}}},
-    {8, 0, {{{kForestMelA}, {kForestOst}, {kDrone15}, {}, {kForestDrumA}, {}}}},
-    {8, 0, {{{kForestMelB}, {}, {kDrone15}, {kForestPadB}, {kForestDrumB}, {}}}},
-    {8, 0, {{{kForestMelA}, {kForestOst}, {kDrone15}, {}, {kForestDrumA}, {kForestCounter}}}},
-    {4, 0, {{{}, {kForestOstIntro}, {kDrone15}, {}, {kForestDrumIntro}, {}}}},
+constexpr SectionDef kRoadSections[] = {
+    {2, 0, {{{}, {kRoadOstIntro}, {kDrone15}, {}, {kRoadDrumIntro}, {}}}},
+    {8, 0, {{{kRoadMelA}, {kRoadOst}, {kDrone15}, {}, {kRoadDrumA}, {}}}},
+    {8, 0, {{{kRoadMelB}, {}, {kDrone15}, {kRoadPadB}, {kRoadDrumB}, {}}}},
+    {8, 0, {{{kRoadMelA}, {kRoadOst}, {kDrone15}, {}, {kRoadDrumA}, {kRoadCounter}}}},
+    {4, 0, {{{}, {kRoadOstIntro}, {kDrone15}, {}, {kRoadDrumIntro}, {}}}},
 };
 
 // --- Olympus: D Lydian, the theme returns on horns over wide chords.
@@ -204,18 +204,18 @@ constexpr SongDef kSongs[] = {
      {{{Lyre, 1, 0.6f, 0.15f, 0.35f}, {Kithara, -1, 0.42f, -0.2f, 0.3f}, {Drone, -1, 0.18f, 0, 0.25f},
        {Pad, 0, 0.2f, 0, 0.5f}, {Aulos, 1, 0.3f, -0.3f, 0.55f}, {Drum, 0, 0.3f, 0, 0.5f}}},
      kTitleSections},
-    {"hades", 52, mode::phrygian, 54, 2, 8, 0.79f, true,
+    {"lemnos", 52, mode::phrygian, 54, 2, 8, 0.79f, true,
      {{{Aulos, 1, 0.4f, 0.2f, 0.55f}, {Kithara, -1, 0.45f, -0.15f, 0.35f}, {Drone, -1, 0.28f, 0, 0.3f},
        {Pad, 0, 0.2f, 0, 0.6f}, {Drum, 0, 0.5f, 0, 0.6f}, {Bell, 1, 0.1f, 0.3f, 0.8f}}},
-     kHadesSections},
-    {"ocean", 50, mode::dorian, 56, 3, 6, 0.82f, true,
+     kLemnosSections},
+    {"sea", 50, mode::dorian, 56, 3, 6, 0.82f, true,
      {{{Lyre, 0, 0.36f, -0.2f, 0.4f}, {Lyre, 1, 0.42f, 0.25f, 0.45f}, {Aulos, 1, 0.36f, 0.1f, 0.5f},
        {Pad, 0, 0.2f, 0, 0.6f}, {Drone, -1, 0.2f, 0, 0.3f}, {Drum, 0, 0.35f, 0, 0.45f}}},
-     kOceanSections},
-    {"forest", 55, mode::mixolydian, 92, 2, 8, 0.89f, true,
+     kSeaSections},
+    {"road", 55, mode::mixolydian, 92, 2, 8, 0.89f, true,
      {{{Aulos, 1, 0.38f, 0.15f, 0.4f}, {Kithara, -1, 0.38f, -0.2f, 0.3f}, {Drone, -1, 0.18f, 0, 0.3f},
        {Pad, 0, 0.18f, 0, 0.6f}, {Drum, 0, 0.38f, 0, 0.3f}, {Lyre, 1, 0.3f, -0.35f, 0.45f}}},
-     kForestSections},
+     kRoadSections},
     {"olympus", 50, mode::lydian, 72, 2, 8, 0.73f, true,
      {{{Horn, 1, 0.38f, 0, 0.45f}, {Kithara, 0, 0.34f, -0.25f, 0.4f}, {Pad, 0, 0.2f, 0, 0.6f},
        {Bell, 1, 0.12f, 0.35f, 0.7f}, {Drum, 0, 0.45f, 0, 0.4f}, {Drone, -1, 0.2f, 0, 0.3f}}},

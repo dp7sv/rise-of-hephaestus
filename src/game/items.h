@@ -11,8 +11,8 @@ namespace hh {
 enum class ItemId {
     MinorPotion, MajorPotion, FatesDraught, MinorConstitution, Constitution, MajorConstitution,
     HermesSandals, Power, GreatPower, Trinket, Charm,
-    TwinFlames, PiercingEmbers, Aegis, Ichor, IcarusWings, MidasTouch, AresEdge, BoreasBreath,
-    HephaestusForge, StyxWater,
+    TwinFlames, PiercingEmbers, Aegis, Ichor, IcarusWings, MidasTouch, CyclopsMaul, BoreasBreath,
+    GreatBellows, StyxWater,
     Count
 };
 inline constexpr size_t kItemCount = static_cast<size_t>(ItemId::Count);

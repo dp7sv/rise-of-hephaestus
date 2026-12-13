@@ -10,16 +10,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hhart import ART, MISSING, THEMES, atlas, placeholder, spritelist  # noqa: E402
 
 
+# Whether the theme package has a module of this name that defines build(out_dir).
+def has_build(theme, name):
+    if not (ART / theme / f"{name}.py").exists():
+        return False
+    return callable(getattr(importlib.import_module(f"{theme}.{name}"), "build", None))
+
+
 # Names of the theme package's modules that define build(out_dir), alphabetically.
 def art_modules(theme):
-    found = []
-    for p in sorted((ART / theme).glob("*.py")):
-        if p.stem.startswith("_"):
-            continue
-        mod = importlib.import_module(f"{theme}.{p.stem}")
-        if callable(getattr(mod, "build", None)):
-            found.append(p.stem)
-    return found
+    stems = sorted(p.stem for p in (ART / theme).glob("*.py") if not p.stem.startswith("_"))
+    return [s for s in stems if has_build(theme, s)]
 
 
 # Rewrite _missing.png/.atlas with placeholders for every sprite no other atlas provides; returns their count.
@@ -46,12 +47,12 @@ def main():
         sys.exit(f"no theme package tools/art/{args.theme}/")
     out = THEMES / args.theme
     out.mkdir(parents=True, exist_ok=True)
-    mods = art_modules(args.theme)
     if args.module:
-        if args.module not in mods:
-            sys.exit(f"{args.theme}.{args.module} has no build(out_dir); art modules: {', '.join(mods) or 'none'}")
+        if not has_build(args.theme, args.module):
+            sys.exit(f"{args.theme}.{args.module} is not an art module with build(out_dir)")
         mods = [args.module]
     else:
+        mods = art_modules(args.theme)
         for p in list(out.glob("*.png")) + list(out.glob("*.atlas")):
             p.unlink()
     for m in mods:

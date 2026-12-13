@@ -24,7 +24,7 @@ torch 355 130
 torch 415 130
 nephele 140 300
 nephele 380 300
-ker 256 104
+gadfly 256 104
 spartos 256 284
 
 room temple_steps combat
@@ -47,8 +47,8 @@ torch 24 240
 torch 451 240
 nephele 150 110
 nephele 360 280
-ker 360 110
-ker 150 280
+gadfly 360 110
+gadfly 150 280
 
 room twin_altars combat
 statue 150 40
@@ -72,8 +72,8 @@ statue 40 250
 statue 408 250
 nephele 110 130
 nephele 400 260
-ker 120 290
-ker 400 130
+gadfly 120 290
+gadfly 400 130
 spartos 256 104
 
 room fallen_guard combat
@@ -84,7 +84,7 @@ statue 380 250
 torch 190 140
 torch 285 140
 spartos 130 130
-spartos 380 130
+spartos 350 160
 spartos 256 280
 nephele 120 300
 nephele 400 300
@@ -100,8 +100,8 @@ torch 435 40
 torch 435 135
 tripod 130 110
 tripod 380 280
-ker 380 110
-ker 130 280
+gadfly 380 110
+gadfly 130 280
 
 room sky_bridge combat
 torch 185 16
@@ -113,7 +113,7 @@ torch 290 243
 nephele 90 100
 nephele 420 100
 nephele 90 290
-ker 420 290
+gadfly 420 290
 spartos 256 280
 
 room oracle_hall combat
@@ -144,8 +144,8 @@ nephele 100 160
 nephele 410 240
 nephele 256 104
 tripod 256 285
-ker 110 320
-ker 400 90
+gadfly 110 320
+gadfly 400 90
 
 room hall_of_zeus combat
 statue 40 30
@@ -160,8 +160,8 @@ nephele 120 120
 nephele 392 120
 spartos 120 300
 spartos 392 300
-ker 256 104
-ker 256 285
+gadfly 256 104
+gadfly 256 285
 
 room summit combat
 storm
@@ -174,8 +174,8 @@ statue 418 250
 nephele 150 100
 nephele 360 100
 nephele 256 284
-ker 100 300
-ker 410 300
+gadfly 100 300
+gadfly 410 300
 spartos 256 104
 
 room votive_chest treasure
@@ -186,7 +186,7 @@ statue 60 250
 statue 390 250
 nephele 380 120
 spartos 380 280
-ker 140 290
+gadfly 140 290
 
 room offering_cache treasure
 small_chest 440 40
@@ -213,4 +213,4 @@ torch 290 16
 statue 60 250
 statue 390 250
 nephele 120 130
-ker 392 130
+gadfly 392 130

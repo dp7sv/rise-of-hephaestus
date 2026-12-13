@@ -111,7 +111,7 @@ constexpr std::array<float, 2> kHintColumns{204, 308};
 constexpr float kHintTop = 236;
 constexpr float kHintRow = 12;
 constexpr std::array<std::array<const char*, 4>, 2> kHints{{
-    {"WASD: move", "Arrows: flames", "Space: sword", "Shift: dodge"},
+    {"WASD: move", "Arrows: flames", "Space: hammer", "Shift: dash"},
     {"1 2 3 / Q: flame", "E: take", "M: map", "Tab: stats"},
 }};
 
@@ -293,7 +293,7 @@ void Hud::drawBars(World& world) {
     float essence = std::clamp(static_cast<float>(s.essence) / kEssencePerHeal, 0.f, 1.f);
     float essenceW = std::floor(kEssenceStrip.w * essence);
     if (essenceW > 0) {
-        gfx_.fillRect({kEssenceStrip.x, kEssenceStrip.y, essenceW, kEssenceStrip.h}, fireColor(FireType::Acheron));
+        gfx_.fillRect({kEssenceStrip.x, kEssenceStrip.y, essenceW, kEssenceStrip.h}, fireColor(FireType::Temper));
     }
 
     text_.draw(std::format("LV {}", s.level), kLevelText, uiText(color(ThemeColor::Text)));
@@ -527,7 +527,7 @@ void Hud::drawPickupPrompt(World& world) {
 // Faint control reminders on the floor of the very first room.
 void Hud::drawControlHints(World& world) {
     const Room& room = world.room();
-    if (world.area() != Area::Hades || world.floor() != 0 || room.kind != RoomKind::Start) return;
+    if (world.area() != Area::Sea || world.floor() != 0 || room.kind != RoomKind::Start) return;
     Vec2 origin = Vec2{room.bounds.x, room.bounds.y} - world.camera();
     TextStyle s = uiSmall(color(ThemeColor::Text).faded(kHintAlpha), Align::Center);
     s.shadow = false;

@@ -703,7 +703,7 @@ private:
 };
 
 const char* trackName(Track track) {
-    constexpr const char* names[] = {"title",     "hades",   "ocean",   "forest",  "olympus",
+    constexpr const char* names[] = {"title",     "lemnos",  "sea",     "road",    "olympus",
                                      "boss",      "finalboss", "victory", "gameover"};
     static_assert(std::size(names) == kTrackCount);
     return names[static_cast<int>(track)];

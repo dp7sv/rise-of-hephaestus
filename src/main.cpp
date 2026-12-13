@@ -22,7 +22,7 @@ bool wantsHelp(int argc, char** argv) {
 
 // Parses the flags and starts the game, which SDL then owns through appstate.
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv) {
-    SDL_SetAppMetadata("Hell or Highwater", "2.0", "com.bodega.highwater");
+    SDL_SetAppMetadata("The Rise of Hephaestus", "2.0", "com.bodega.hephaestus");
     std::optional<hh::Options> options = hh::parseOptions(argc, argv);
     if (!options) return wantsHelp(argc, argv) ? SDL_APP_SUCCESS : SDL_APP_FAILURE;
 

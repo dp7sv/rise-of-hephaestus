@@ -56,7 +56,7 @@ struct Projectile {
     float life = 1.5f;
     float age = 0;
     bool fromPlayer = false;
-    FireType fire = FireType::Phlegethon;
+    FireType fire = FireType::Forge;
     float damage = 1;
     ShotLook look = ShotLook::Orb;
     Color tint;
@@ -167,7 +167,7 @@ public:
 
     Area area() const { return area_; }
     int floor() const { return floor_; }
-    // Difficulty step from 0 (first floor of Hades) to 7.
+    // Difficulty step from 0 (first floor of the Sea Cave) to 9.
     int tier() const { return static_cast<int>(area_) * kFloorsPerArea + floor_; }
     Room& room() { return rooms_[current_]; }
     const Room& room() const { return rooms_[current_]; }

@@ -10,7 +10,7 @@
 
 namespace hh {
 
-enum class Track { Title, Hades, Ocean, Forest, Olympus, Boss, FinalBoss, Victory, GameOver, Count };
+enum class Track { Title, Lemnos, Sea, Road, Olympus, Boss, FinalBoss, Victory, GameOver, Count };
 
 inline constexpr int kTrackCount = static_cast<int>(Track::Count);
 

@@ -11,16 +11,16 @@ statue 144 40
 statue 304 40
 statue 144 250
 statue 304 250
-spartos 112 300
-shade 384 110
+automaton 112 300
+wisp 384 110
 
 room ember_corners combat
 lava_small 32 32
 lava_small 384 32
 lava_small 32 256
 lava_small 384 256
-shade 150 110
-ker 360 286
+wisp 150 110
+gadfly 360 286
 
 room cinder_steps combat
 lava_tiny 48 40
@@ -31,9 +31,9 @@ lava_tiny 48 288
 lava_tiny 144 232
 lava_tiny 304 232
 lava_tiny 400 288
-spartos 256 280
-shade 112 150
-shade 400 240
+automaton 256 280
+wisp 112 150
+wisp 400 240
 
 room ash_crossing combat
 lava_medium 48 24
@@ -42,9 +42,9 @@ statue 320 40
 statue 400 40
 statue 48 250
 statue 128 250
-spartos 180 110
-ker 130 300
-shade 290 130
+automaton 180 110
+gadfly 130 300
+wisp 290 130
 
 room statue_gallery combat
 statue 40 24
@@ -55,9 +55,9 @@ statue 40 260
 statue 120 260
 statue 328 260
 statue 408 260
-shade 160 150
-shade 352 236
-spartos 256 276
+wisp 160 150
+wisp 352 236
+automaton 256 276
 
 room lava_moat combat
 lava_medium 16 16
@@ -66,8 +66,8 @@ lava_medium 16 240
 lava_medium 368 240
 lava_tiny 160 24
 lava_tiny 288 296
-ker 150 280
-ker 360 110
+gadfly 150 280
+gadfly 360 110
 tripod 256 192
 
 room brimstone_ring combat
@@ -75,10 +75,10 @@ lava_small 128 64
 lava_small 288 64
 lava_small 128 211
 lava_small 288 211
-spartos 80 100
-spartos 430 290
-ker 430 90
-shade 80 290
+automaton 80 100
+automaton 430 290
+gadfly 430 90
+wisp 80 290
 
 room tripod_den combat
 statue 160 60
@@ -88,10 +88,10 @@ statue 288 160
 lava_tiny 40 288
 lava_tiny 408 24
 tripod 100 110
-shade 410 290
-ker 410 100
+wisp 410 290
+gadfly 410 100
 
-room shade_gauntlet combat
+room wisp_gauntlet combat
 lava_tiny 32 96
 lava_tiny 96 96
 lava_tiny 160 96
@@ -104,19 +104,19 @@ lava_tiny 160 224
 lava_tiny 288 224
 lava_tiny 352 224
 lava_tiny 416 224
-shade 120 320
-shade 400 60
-spartos 390 320
-spartos 110 60
+wisp 120 320
+wisp 400 60
+automaton 390 320
+automaton 110 60
 
 room hall_of_judgement combat
 lava_large 40 16
 lava_large 312 16
 statue 60 260
 statue 388 260
-ker 120 300
-ker 400 300
-spartos 256 110
+gadfly 120 300
+gadfly 400 300
+automaton 256 110
 tripod 256 280
 
 room lava_island treasure
@@ -150,5 +150,5 @@ statue 144 40
 statue 304 40
 lava_small 48 240
 lava_small 368 240
-spartos 120 130
-spartos 392 130
+automaton 120 130
+automaton 392 130

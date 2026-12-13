@@ -17,9 +17,9 @@ constexpr std::array<std::string_view, static_cast<size_t>(PropKind::Count)> kPr
     "pit",    "bush",  "pine",        "rock",      "trunk",      "torch"};
 
 constexpr std::array<std::string_view, static_cast<size_t>(EnemyKind::Count)> kEnemyNames = {
-    "shade", "jelly", "bird", "nephele", "tripod", "ker", "spartos"};
+    "wisp", "jelly", "bird", "nephele", "tripod", "gadfly", "spartos", "automaton", "bull"};
 
-constexpr std::array<std::string_view, kAreaCount> kAreaFiles = {"hades", "ocean", "forest", "olympus"};
+constexpr std::array<std::string_view, kAreaCount> kAreaFiles = {"sea", "lemnos", "etna", "road", "olympus"};
 
 struct KindName {
     RoomKind kind;

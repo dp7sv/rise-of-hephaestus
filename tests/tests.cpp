@@ -147,7 +147,7 @@ void testParser() {
     CHECK(errorAt("\nstatue 1 2\n", 2));
     CHECK(errorAt("room a combat\nstatue 1 2\ndragon 3 4\n", 3));
     CHECK(errorAt("room a combat\nstatue 1 x\n", 2));
-    CHECK(errorAt("room a combat\nshade 1\n", 2));
+    CHECK(errorAt("room a combat\nwisp 1\n", 2));
     CHECK(errorAt("room a combat\nroom b lair\n", 2));
     CHECK(errorAt("room a combat\n\nroom a shop\n", 3));
 }
@@ -175,7 +175,7 @@ void testLibrary() {
 // Item effects, levelling and the relic rules of rollItem.
 void testItems() {
     CHECK(std::string(itemDef(ItemId::StyxWater).line) ==
-          "Dipped in the Styx, like Achilles. I will mind my heel.");
+          "I quench my best blades in Styx water. Now I quench myself.");
 
     PlayerStats s;
     s.hp = 3;

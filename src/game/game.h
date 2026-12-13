@@ -106,7 +106,7 @@ private:
     Bot bot_;
 
     State state_ = State::Title;
-    Area area_ = Area::Hades;
+    Area area_ = Area::Sea;
     int floor_ = 0;
     bool showStats_ = false;
     bool showMap_ = false;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(HellOrHighwater VERSION 2.0 LANGUAGES CXX)
+project(RiseOfHephaestus VERSION 2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,7 +32,7 @@ add_library(hh_logic STATIC
 )
 target_link_libraries(hh_logic PUBLIC hh_options)
 
-add_executable(highwater
+add_executable(hephaestus
   src/main.cpp
   src/core/gfx.cpp
   src/core/text.cpp
@@ -52,9 +52,9 @@ add_executable(highwater
   src/game/theme.cpp
   src/game/world.cpp
 )
-target_link_libraries(highwater PRIVATE
+target_link_libraries(hephaestus PRIVATE
   hh_logic SDL3::SDL3 SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
-target_compile_definitions(highwater PRIVATE
+target_compile_definitions(hephaestus PRIVATE
   HH_SOURCE_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources")
 
 enable_testing()

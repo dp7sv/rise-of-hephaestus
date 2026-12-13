@@ -19,7 +19,7 @@ pine 300 270
 pine 400 240
 bird 120 140
 bird 390 250
-shade 256 100
+spartos 256 100
 
 room thicket combat
 bush 130 80
@@ -28,9 +28,9 @@ bush 130 192
 bush 290 192
 bush 30 30
 bush 390 270
-shade 100 290
-ker 400 90
-ker 256 280
+bird 100 290
+gadfly 400 90
+gadfly 256 280
 
 room sinkholes combat
 pit 140 64
@@ -41,7 +41,7 @@ rock 40 40
 rock 420 310
 bird 90 100
 bird 420 280
-ker 420 100
+gadfly 420 100
 
 room fallen_logs combat
 trunk 60 40
@@ -54,8 +54,8 @@ rock 330 250
 rock 410 300
 spartos 140 140
 bird 390 150
-shade 120 290
-shade 330 120
+spartos 120 290
+bird 330 120
 
 room bramble_maze combat
 bush 20 20
@@ -66,8 +66,8 @@ bush 20 224
 bush 130 280
 bush 300 280
 bush 400 224
-ker 256 104
-ker 256 280
+gadfly 256 104
+gadfly 256 280
 bird 90 150
 bird 360 150
 
@@ -81,7 +81,7 @@ pine 400 30
 bird 150 290
 bird 390 110
 bird 256 110
-shade 100 170
+spartos 100 170
 
 room deep_woods combat
 pine 20 20
@@ -96,8 +96,8 @@ pine 160 270
 pine 280 270
 pine 340 200
 pine 410 270
-shade 120 176
-shade 380 230
+bird 120 176
+spartos 380 230
 bird 256 110
 bird 256 280
 
@@ -111,7 +111,7 @@ bush 395 20
 tripod 256 192
 bird 90 60
 bird 420 320
-ker 340 60
+gadfly 340 60
 
 room bird_roost combat
 bush 120 60
@@ -124,7 +124,7 @@ bird 60 60
 bird 450 60
 bird 60 320
 bird 450 320
-ker 256 104
+gadfly 256 104
 
 room bone_grove combat
 trunk 80 60
@@ -139,7 +139,7 @@ spartos 140 140
 spartos 380 300
 bird 256 104
 bird 256 280
-shade 400 150
+bird 400 150
 
 room old_quarry combat
 pit 30 30
@@ -153,8 +153,8 @@ rock 300 240
 tripod 130 190
 bird 380 100
 bird 130 300
-ker 380 290
-ker 256 104
+gadfly 380 290
+gadfly 256 104
 
 room bramble_cache treasure
 chest 40 280
@@ -173,7 +173,7 @@ pit 320 280
 trunk 60 40
 pine 40 250
 bird 140 110
-shade 380 100
+spartos 380 100
 
 room woodland_stall shop
 pine 24 16
@@ -190,4 +190,4 @@ pine 290 30
 pit 60 250
 pit 370 250
 bird 120 130
-shade 392 130
+bird 392 130

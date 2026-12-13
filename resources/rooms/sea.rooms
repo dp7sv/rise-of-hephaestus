@@ -15,7 +15,7 @@ water 48 248
 water 368 248
 jelly 170 110
 jelly 340 280
-ker 300 110
+gadfly 300 110
 
 room reef_rocks combat
 rock 64 64
@@ -40,7 +40,7 @@ water 400 16
 water 16 272
 water 400 272
 tripod 256 110
-ker 100 140
+gadfly 100 140
 jelly 420 250
 
 room lagoon combat
@@ -66,7 +66,7 @@ water 16 16
 water 400 272
 tripod 120 110
 tripod 390 280
-ker 410 90
+gadfly 410 90
 jelly 100 290
 
 room whirlpool_ring combat
@@ -78,8 +78,8 @@ water 128 64
 water 288 64
 water 128 211
 water 288 211
-ker 120 110
-ker 392 280
+gadfly 120 110
+gadfly 392 280
 jelly 392 110
 jelly 120 280
 
@@ -100,7 +100,7 @@ jelly 120 60
 jelly 390 60
 jelly 390 310
 tripod 120 310
-ker 256 104
+gadfly 256 104
 
 room riptide combat
 water 128 16
@@ -126,9 +126,9 @@ rock 380 120
 rock 60 250
 rock 140 300
 rock 320 240
-ker 110 130
-ker 440 90
-ker 256 280
+gadfly 110 130
+gadfly 440 90
+gadfly 256 280
 tripod 340 120
 jelly 190 260
 
@@ -181,4 +181,4 @@ statue 304 40
 water 48 240
 water 368 240
 jelly 120 130
-ker 392 130
+gadfly 392 130

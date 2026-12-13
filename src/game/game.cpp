@@ -18,7 +18,7 @@ namespace hh {
 
 namespace {
 
-constexpr const char* kWindowTitle = "Hell or Highwater";
+constexpr const char* kWindowTitle = "The Rise of Hephaestus";
 constexpr double kMaxFrameSeconds = 0.25;
 constexpr int kMaxTicksPerFrame = 5;
 constexpr float kFloorFadeSeconds = 0.6f;
@@ -29,7 +29,7 @@ constexpr int kDefaultShotEvery = 60;
 constexpr Color kBlack{0, 0, 0, 255};
 constexpr const char* kDefaultTheme = "mythic";
 constexpr const char* kPrefOrg = "";
-constexpr const char* kPrefApp = "highwater";
+constexpr const char* kPrefApp = "hephaestus";
 constexpr const char* kSettingsFile = "settings.cfg";
 
 constexpr float kScreenW = Gfx::kWidth;
@@ -51,18 +51,17 @@ constexpr float kEndHeadlineMaxW = Gfx::kWidth - 24;
 constexpr float kEndTextFadeSeconds = 0.5f;
 
 constexpr std::array<const char*, 4> kOpeningLines = {
-    "What a dank and dark place.",
-    "I feel... different. As if I have been imbued with some unnerving energy, giving me the power to "
-    "summon fire.",
-    "The first flame channels the might of the Phlegethon to burn my foes. The second carries a frost "
-    "drawn from the River Lethe. The third draws their strength into me.",
-    "With these powers I can take my revenge on Poseidon for the floods that killed my wife.",
+    "Hera took one look at her lame baby and threw me off Olympus. A long fall, and then the sea.",
+    "Thetis pulled me out of the waves and kept me in her cave. Nine years at her fire taught me what it can do.",
+    "The first flame is the forge: it burns. The second is the quench: it chills and slows. The third is the "
+    "temper: it draws their strength into me.",
+    "A smith needs his forge and a god needs his seat. I am going back up, and Hera can watch me climb.",
 };
 
 constexpr int kHeadlessDrawEvery = 8;
 
 constexpr const char* kUsage =
-    "Usage: highwater [options]\n"
+    "Usage: hephaestus [options]\n"
     "  --headless       run without a visible window or sound, one tick per frame\n"
     "  --dev            enable developer keys (F1 kill all, F2 next floor, F3 hitboxes,\n"
     "                   F4 god, F5 boss room)\n"
@@ -72,7 +71,7 @@ constexpr const char* kUsage =
     "  --frames N       quit after N frames\n"
     "  --shots DIR      save screenshots into DIR\n"
     "  --shot-every N   screenshot every N frames (default 60)\n"
-    "  --area 0..3      start area (Hades, Ocean, Forest, Olympus)\n"
+    "  --area 0..4      start area (Sea, Lemnos, Etna, Road, Olympus)\n"
     "  --floor 0..1     start floor within the area\n"
     "  --boss           start at the door of the area's boss room\n"
     "  --theme ID       visual style for this run, a folder in resources/themes\n"
@@ -153,7 +152,7 @@ std::string findResourceDir() {
     candidates.push_back(HH_SOURCE_RESOURCE_DIR);
     for (const fs::path& dir : candidates) {
         std::error_code ec;
-        if (fs::exists(dir / "rooms" / "hades.rooms", ec)) return dir.lexically_normal().string();
+        if (fs::exists(dir / "rooms" / "sea.rooms", ec)) return dir.lexically_normal().string();
     }
     return {};
 }
@@ -171,7 +170,7 @@ std::optional<Options> parseOptions(int argc, char** argv) {
 
     Options options;
     auto fail = [](std::string_view message) {
-        std::fprintf(stderr, "highwater: %.*s\n\n%s", static_cast<int>(message.size()), message.data(), kUsage);
+        std::fprintf(stderr, "hephaestus: %.*s\n\n%s", static_cast<int>(message.size()), message.data(), kUsage);
         return std::nullopt;
     };
     for (int i = 1; i < argc; ++i) {
@@ -247,7 +246,7 @@ bool Game::init(const Options& options) {
 
     std::string resourceDir = findResourceDir();
     if (resourceDir.empty()) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not find the resources folder (rooms/hades.rooms)");
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not find the resources folder (rooms/sea.rooms)");
         shutdown();
         return false;
     }
@@ -416,7 +415,7 @@ void Game::startRun() {
     showMap_ = false;
     Area area = static_cast<Area>(options_.startArea);
     startFloor(area, options_.startFloor);
-    if (area == Area::Hades && options_.startFloor == 0) {
+    if (area == Area::Sea && options_.startFloor == 0) {
         for (const char* line : kOpeningLines) hud_->say(line);
     }
     setState(State::Playing);
@@ -432,7 +431,7 @@ void Game::startFloor(Area area, int floor) {
     const AreaDef& def = areaDef(area);
     audio_.playMusic(def.music);
     hud_->banner(def.name, floor == 0 ? std::string("Floor 1") : std::format("Floor 2: {} awaits", def.bossName));
-    if (floor == 0 && area != Area::Hades) hud_->say(def.arrival);
+    if (floor == 0 && area != Area::Sea) hud_->say(def.arrival);
     fade_ = 1;
     SDL_Log("Frame %ld: %s floor %d, level %d, %d/%d hp", frame_, def.name, floor + 1, player_.stats.level,
             player_.stats.hp, player_.stats.maxHp);
@@ -626,7 +625,7 @@ void Game::saveSettings() const {
     std::string temp = settingsPath_ + ".tmp";
     {
         std::ofstream out(temp, std::ios::trunc);
-        out << "# Hell or Highwater settings\n"
+        out << "# The Rise of Hephaestus settings\n"
             << "theme " << settings_.theme << "\n"
             << "music " << (settings_.music ? 1 : 0) << "\n"
             << "sound " << (settings_.sfx ? 1 : 0) << "\n";
@@ -781,15 +780,15 @@ void Game::drawEndScreen(bool victory) {
     Color title = theme_.color(ThemeColor::Title).faded(textAlpha);
     float summaryY = kDeathSummaryY;
     if (victory) {
-        constexpr std::string_view kHeadline = "You've finally gained revenge on Poseidon!";
+        constexpr std::string_view kHeadline = "Hera yields";
         TextStyle headline = uiLarge(title, Align::Center);
         if (text_.measure(kHeadline, headline).x > kEndHeadlineMaxW) headline = uiText(title, Align::Center);
         text_.draw(kHeadline, {cx, kEndTitleY}, headline);
-        text_.draw("Now you can rest...", {cx, kEndSubtitleY},
+        text_.draw("I free her. She gives me my seat among the twelve.", {cx, kEndSubtitleY},
                    uiText(theme_.color(ThemeColor::TextDim).faded(textAlpha), Align::Center));
         summaryY = kVictorySummaryY;
     } else {
-        text_.draw("You Died", {cx, kEndTitleY}, uiLarge(title, Align::Center));
+        text_.draw("You Fell", {cx, kEndTitleY}, uiLarge(title, Align::Center));
     }
     drawSummary(summaryY, textAlpha);
     if (stateTime_ >= kEndScreenDelay) {

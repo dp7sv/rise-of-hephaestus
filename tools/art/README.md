@@ -42,9 +42,10 @@ anchor. A theme may use other sizes and anchors, but must provide at least the l
 ```
 title Dark Mythic
 lighting 1
-ambient hades 96 88 128
-ambient ocean 110 130 150
-ambient forest 120 130 110
+ambient sea 110 130 150
+ambient lemnos 96 88 128
+ambient etna 128 88 76
+ambient road 120 130 110
 ambient olympus 200 200 215
 color text 236 228 210
 ```
@@ -63,7 +64,7 @@ coin, mapRoom, mapCurrent, mapUnseen, mapLink, dim. A fourth number sets alpha.
 - No text in sprites except the lettering on the title screen.
 - Everything is original design.
 - The engine tints, fades and flashes sprites, so do not bake in hit flashes or transparency
-  (shades are faded by the engine). `shot.orb` must be neutral white to grey: it is multiplied
+  (wisps are faded by the engine). `shot.orb` must be neutral white to grey: it is multiplied
   by a colour.
 
 ## Anchors
@@ -72,8 +73,8 @@ coin, mapRoom, mapCurrent, mapUnseen, mapLink, dim. A fourth number sets alpha.
 |---|---|
 | Hero, Hermes | The ground point between the feet |
 | Enemies, bosses | Centre of the body box (the collision box listed below) |
-| `scylla.*` | Bottom centre: the waterline she rises through |
-| `hydra.head` | Bottom centre: the base of the neck |
+| `ketos.*` | Bottom centre: the waterline it rises through |
+| `typhon.head` | Bottom centre: the base of the neck |
 | Standing props | Bottom centre of the footprint |
 | Floor props, tiles, UI, screens | Top left (0, 0) |
 | Doors, decals, emblem, shots, effects, pickups, items | Centre (shots: centre of the bright core) |
@@ -85,15 +86,17 @@ Body is the collision box in pixels; the art is larger and overlaps it.
 
 ### Hero
 
-A mortal Greek warrior out for revenge on Poseidon: short dark hair, red chiton, bronze greaves
-and bracers, a short sword (xiphos) at the hip. About 22 px wide and 34 px tall inside 48x48 cells.
+Hephaestus, the smith god: broad shoulders and strong arms, a lame leg, short dark beard, a leather
+apron over a smith's tunic, a hammer in place of a sword. He throws fire from his hand, and his dash
+is a short flight on his winged chair. About 22 px wide and 34 px tall inside 48x48 cells.
 
 | Sprite | Frames |
 |---|---|
 | `hero.idle.{down,side,up}` | 2: breathing |
-| `hero.walk.{down,side,up}` | 4: walk cycle |
+| `hero.walk.{down,side,up}` | 4: walk cycle, favouring the lame leg |
 | `hero.cast.{down,side,up}` | 2: wind-up, then hand thrust out with a white-gold spark (it must suit all three flame colours) |
-| `hero.slash.{down,side,up}` | 2: sword drawn back, then swung through |
+| `hero.slash.{down,side,up}` | 2: hammer drawn back, then swung through |
+| `hero.dash.{down,side,up}` | 2: seated on the winged chair, wings spread, then swept back |
 | `hero.kneel` | 1: on one knee, head bowed |
 | `hero.dead` | 1: lying on the ground |
 | `hero.itemget` | 1: facing down, both arms raised overhead |
@@ -103,40 +106,42 @@ and bracers, a short sword (xiphos) at the hip. About 22 px wide and 34 px tall 
 
 | Sprite | Body | What it is |
 |---|---|---|
-| `shade.float` 4, `shade.swoop` 2 | 18x24 | A shade of the dead: hooded, tattered, cold grey-violet, two points of light for eyes. Swoop: stretched forward, claws out |
-| `shade.forest.*` | 18x24 | The same shade wound with ivy and moss, green-grey |
-| `ker.fly` 4, `ker.lunge` 2 | 16x24 | A Ker, winged death-spirit: dark feathered wings, pale face, claws, ragged dark robe. Fly: wingbeat. Lunge: diving with claws forward |
+| `wisp.float` 4, `wisp.swoop` 2 | 18x24 | A wisp, a forge spirit: a flickering hooded flame with two bright eyes. Swoop: stretched forward, licking out |
+| `gadfly.fly` 4, `gadfly.lunge` 2 | 16x24 | Hera's gadfly: a fat stinging fly the size of a dog, glassy wings, barbed tail. Fly: wingbeat. Lunge: diving sting first |
 | `spartos.pile` 1 | 24x8 | A heap of bones with a bronze helmet and round shield |
-| `spartos.rise` 3, `spartos.walk` 4, `spartos.lunge` 1 | 16x26 | A Spartos, skeleton hoplite sown from dragon's teeth: crested bronze helmet, round shield, spear. Rise: climbing out of the ground. Lunge: spear thrust |
-| `bird.fly` 4, `bird.dive` 1 | 20x18 | A Stymphalian bird: stout, dark, with a bronze beak and bronze-edged feathers. Dive: wings swept back |
+| `spartos.rise` 3, `spartos.walk` 4, `spartos.lunge` 1 | 16x26 | A Spartos, sown man of Ares: skeleton hoplite with crested bronze helmet, round shield, spear. Rise: climbing out of the ground. Lunge: spear thrust |
+| `automaton.pile` 1, `.rise` 3, `.walk` 4, `.lunge` 1 | as spartos | A bronze automaton from the forge: a heap of scrap plates and gears that clanks together, walks stiffly and lunges with a blade arm |
+| `bird.fly` 4, `bird.dive` 1 | 20x18 | A bird of Ares: stout, dark, with a bronze beak and bronze-edged feathers. Dive: wings swept back |
 | `nephele.idle` 2, `nephele.cast` 2 | 18x22 | A cloud nymph: pale figure whose lower body is a drift of cloud. Cast: arms raised around a bright orb |
-| `tripod.roll` 4, `tripod.plant` 2, `tripod.exposed` 1 | 24x24 rolling, 36x36 planted | A tripod of Hephaestus: bronze cauldron on three wheeled legs with a glowing core. Roll: trundling along. Plant: legs splayed, bristling with bolts, core bright. Exposed: vents open, core dim and smoking |
-| `urchin.*` | as tripod | The same creature in the Ocean: a sea urchin. Plant: spines fully out. Exposed: spines drawn in, soft body showing |
+| `tripod.roll` 4, `tripod.plant` 2, `tripod.exposed` 1 | 24x24 rolling, 36x36 planted | A bronze tripod: cauldron on three wheeled legs with a glowing core. Roll: trundling along. Plant: legs splayed, bristling with bolts, core bright. Exposed: vents open, core dim and smoking |
+| `urchin.*` | as tripod | The same creature in the Sea Cave: a sea urchin. Plant: spines fully out. Exposed: spines drawn in, soft body showing |
 | `jelly.pulse` 4 | 20x26 | A glowing jellyfish; the bell contracts and opens |
+| `bull.walk` 4, `bull.charge` 2, `bull.breath` 2 | 28x22 | A bronze bull with glowing seams, side view facing right. Walk: plodding and pawing. Charge: head down, galloping. Breath: braced, jaws open, fire in the throat |
 
 ### Bosses
 
 | Sprite | Body | What it is |
 |---|---|---|
-| `cerberus.idle` 4, `.bark` 2, `.charge` 2, `.stunned` 2, `.howl` 1 | 60x60 | Three-headed black hound seen from the front, ember eyes. Bark: all jaws open. Charge: galloping, heads low. Stunned: slumped. Howl: heads raised |
-| `scylla.idle` 2, `.attack` 2 | 60x80 | Sea-monster woman rising from the water, ringed with snapping heads on long necks. The frame's bottom edge is the waterline; the engine hides the frame from the bottom up while she sinks |
-| `charybdis.spin` 4 | 60x60 | A whirlpool seen from above with a toothed maw at its centre, lying flat on the floor |
-| `hydra.body` 2 | 110x60 | The coiled body with a broad hump along the top where the necks join. No heads |
-| `hydra.head` 3 | - | A neck rising straight up to a serpent head: idle, mouth open spitting, severed stump at half height. The engine draws up to seven, fanned out and rotated about the base, along the body's hump about 30 px above the body anchor |
-| `poseidon.idle` 2, `.cast` 2, `.storm` 1 | 56x80 | Towering bearded sea god with crown and trident, robes ending in swirling water. Cast: trident thrust forward. Storm: trident raised overhead |
+| `ketos.idle` 2, `.attack` 2 | 60x80 | Ketos, a sea monster rising from the water: long jaws, finned crest, coils. The frame's bottom edge is the waterline; the engine hides the frame from the bottom up while it sinks |
+| `whirlpool.spin` 4 | 60x60 | A whirlpool seen from above with a toothed maw at its centre, lying flat on the floor |
+| `talos.idle` 4, `.throw` 2, `.charge` 2, `.stunned` 2, `.call` 1 | 60x60 | Talos, the bronze giant, seen from the front, with a single glowing vein down to the heel. Throw: hurling molten bronze. Charge: running head down. Stunned: slumped on one knee, heel showing. Call: arm raised, summoning automatons |
+| `typhon.body` 2 | 110x60 | Typhon's coiled body with a broad hump along the top where the necks join. No heads |
+| `typhon.head` 3 | - | A neck rising straight up to a serpent head: idle, mouth open spitting, severed stump at half height. The engine draws up to seven, fanned out and rotated about the base, along the body's hump about 30 px above the body anchor |
+| `ares.idle` 2, `.walk` 4, `.thrust` 2, `.rush` 2, `.throw` 2, `.stunned` 2 | 48x76 | Ares on foot: crested helmet, round shield, spear, red cloak. Thrust: spear drawn back, then driven forward. Rush: crouched behind the shield. Throw: arm back, then spear released. Stunned: off balance, shield down |
+| `hera.idle` 2, `.cast` 2, `.storm` 1 | 56x80 | Hera bound to a golden throne, crowned, with a sceptre; she never stands. Cast: sceptre thrust forward. Storm: sceptre raised overhead |
 
 ### Shots and effects
 
 | Sprite | What it is |
 |---|---|
-| `shot.phlegethon`, `shot.lethe`, `shot.acheron` 4 each | Flame bolts flying right, bright core at the right, tail to the left: orange fire, blue-white frost, magenta soul-fire |
+| `shot.forge`, `shot.quench`, `shot.temper` 4 each | Flame bolts flying right, bright core at the right, tail to the left: orange forge fire, blue-white quench, magenta temper |
 | `shot.orb` 2 | Neutral orb, tinted by the engine |
 | `shot.spike` 1 | Small spike or caltrop, drawn spinning |
-| `shot.feather` 1 | Bronze feather dart pointing right |
+| `shot.feather` 1 | Bronze dart pointing right; also Ares's thrown spears |
 | `fx.shadow` 1 | Ground shadow, stretched to fit each creature |
 | `fx.portal` 8 | Swirling gateway |
 | `fx.light` 1 | White radial light, opaque centre to transparent edge in a few hard steps |
-| `fx.slash` 3 | Sword swoosh: thin, full, fading |
+| `fx.slash` 3 | Hammer swoosh: thin, full, fading |
 
 ### Pickups, items and interface
 
@@ -144,13 +149,13 @@ and bracers, a short sword (xiphos) at the hip. About 22 px wide and 34 px tall 
 - `items` 21 frames in `ItemId` order: Minor Health Potion, Major Health Potion, Draught of the
   Fates, Minor Constitution, Constitution, Major Constitution, Sandals of Hermes, Ember of Power,
   Blaze of Power, Kindling Trinket, Kindling Charm, Twin Flames, Piercing Embers, Aegis, Ichor,
-  Wings of Icarus, Touch of Midas, Edge of Ares, Breath of Boreas, Forge of Hephaestus, Water of
+  Wings of Icarus, Touch of Midas, Maul of Brontes, Breath of Boreas, Great Bellows, Water of
   the Styx. Health potions red, constitution green, relics each distinct.
 - `ui.panel` 24x24 nine-slice with 8 px borders. `ui.bar` 24x10 frame with 8 px end caps and a
   see-through interior; the engine draws the fill underneath.
-- `ui.flames` 3 frames in `FireType` order (Phlegethon, Lethe, Acheron). `ui.select` 20x20
+- `ui.flames` 3 frames in `FireType` order (Forge, Quench, Temper). `ui.select` 20x20
   frame drawn around the chosen flame. `ui.heart`, `ui.coin` 10x10. `ui.cursor` 8x8 pointing right.
-- `screen.title`: illustration with the title "Hell or Highwater" lettered in the upper half;
+- `screen.title`: illustration with the title "The Rise of Hephaestus" lettered in the upper half;
   keep y 270..384 calm for the menu. `screen.dead`, `screen.victory`: backdrops without text;
   keep y 110..270 calm for the summary.
 
@@ -161,12 +166,12 @@ anchor is the bottom centre of that box.
 
 | Sprite | Footprint | What it is |
 |---|---|---|
-| `prop.statue` 4 (by area) | 38x24 | Hades: a winged Fury. Ocean: a sunken, coral-crusted column. Forest: an overgrown herm. Olympus: a marble Nike |
+| `prop.statue` 5 (by area) | 38x24 | Sea Cave: a sunken, coral-crusted column. Lemnos: one of Hephaestus' golden handmaidens. Etna: a rough-hewn Cyclops leaning on a sledge. Road: a vine-wound herm. Olympus: a marble Nike |
 | `prop.chest` 2 | 58x32 | Great chest, closed and open |
 | `prop.chest.small` 2 | 29x18 | Small coffer, closed and open |
 | `prop.bush` 1 | 69x40 | Dense thicket |
 | `prop.pine` 1 | 33x22 | Cypress or stone pine; the crown overhangs the footprint |
-| `prop.rock` 4 (by area) | 32x22 | Boulder |
+| `prop.rock` 5 (by area) | 32x22 | Boulder |
 | `prop.trunk` 1 | 19x19 | Olive stump |
 | `prop.brazier` 4 (animation) | 22x15 | Bronze brazier on a fluted column, burning |
 
@@ -185,7 +190,7 @@ should match it and the rim should lie outside it.
 ### Area tiles
 
 Rooms are 32x24 tiles of 16 px with walls one tile thick; the boss room is 64x48. Each area
-(`hades`, `ocean`, `forest`, `olympus`) provides:
+(`sea`, `lemnos`, `etna`, `road`, `olympus`) provides:
 
 | Sprite | What it is |
 |---|---|
@@ -199,11 +204,15 @@ Rooms are 32x24 tiles of 16 px with walls one tile thick; the boss room is 64x48
 | `<area>.decal` 6 | 32x32 floor details on a transparent background |
 | `<area>.emblem` 1 | 160x160 floor mosaic for the boss room, kept subtle |
 
-- Hades: charcoal and violet stone, oxblood, embers. Emblem: the three-headed hound.
-- Ocean: a flooded sea cave and sunken temple; wet teal stone, shells, coral. Emblem: a whirlpool.
-- Forest: packed earth and grass among overgrown ruins; walls are thicket and mossy stone.
-  Emblem: a coiled serpent.
-- Olympus: white and gold marble, cloud, meander trim. Emblem: trident and crown.
+- Sea Cave: the sea cave of Thetis and a sunken temple; wet teal stone, shells, coral, a warm forge
+  glow. Emblem: a whirlpool.
+- Lemnos: the smithy island; soot-dark stone, bronze fittings, anvils and embers. Emblem: an anvil
+  and hammer.
+- Etna: the forge inside the volcano; black basalt, cracked with lava, ash. Emblem: Typhon's coils.
+- Road: packed earth and vines among roadside ruins; walls are vine-hung stone. Emblem: a thyrsus
+  crossed with a wine cup in a ring of vine and ivy.
+- Olympus: white and gold marble, cloud, meander trim. Emblem: a throne under a crown, bordered
+  with peacock feathers.
 
 ## Adding a theme
 

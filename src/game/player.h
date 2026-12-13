@@ -30,6 +30,8 @@ public:
     void addEssence(World& world);
     // Adds an outside velocity for this tick, e.g. a whirlpool's pull.
     void push(Vec2 velocity) { external_ += velocity; }
+    // Knocks the hero away with a velocity that fades over a moment.
+    void shove(Vec2 velocity) { knockback_ = velocity; }
     // Moves the hero without colliding and clears momentary state.
     void placeAt(Vec2 feet);
     // Called when a new room is entered.
@@ -47,7 +49,7 @@ public:
     PlayerStats stats;
     Vec2 pos;
     Vec2 facing{0, 1};
-    FireType fire = FireType::Phlegethon;
+    FireType fire = FireType::Forge;
     // Set by the world each tick while the feet are in water.
     bool inWater = false;
     bool god = false;
@@ -67,10 +69,10 @@ private:
 
     // The hero's frame for the current state.
     Pose currentPose(const Theme& theme) const;
-    // Draws the sword swoosh over the light pass.
+    // Draws the hammer swoosh over the light pass.
     void drawSlash(World& world) const;
 
-    // A fading copy of the sprite left behind while dodging.
+    // A fading copy of the sprite left behind while dashing.
     struct Afterimage {
         Vec2 pos;
         Pose pose;

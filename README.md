@@ -1,10 +1,13 @@
-# Hell or Highwater
+# The Rise of Hephaestus
 
-A twin-stick roguelike. Poseidon's flood killed your wife; you wake in Hades with the fire of three
-rivers and climb out through four realms to take revenge.
+A twin-stick roguelike. Hera throws her lame son Hephaestus off Olympus. He falls into the sea, grows up
+at Thetis's fire in her sea cave, becomes a smith on Lemnos, works the forge on Etna above the pinned
+monster Typhon, takes the road home with Dionysus while Ares tries to drag him back, and climbs to
+Olympus, where Hera sits trapped on the golden throne he sent her.
 
-Four areas (Hades, the Ocean, the Forest, Olympus), two floors each. Every floor is a freshly
-generated grid of rooms; the second floor of each area ends in a boss. Death ends the run.
+Five areas (the Sea Cave, Lemnos, Etna, the Vineyard Road, Olympus), two floors each. Every floor is a
+freshly generated grid of rooms; the second floor of each area ends in a boss: Ketos and the Whirlpool,
+Talos, Typhon, Ares and Hera. Death ends the run.
 
 ## Build
 
@@ -16,7 +19,7 @@ Then:
 
     cmake --preset release
     cmake --build --preset release
-    ./build/release/highwater
+    ./build/release/hephaestus
 
 The `debug` preset builds with AddressSanitizer and UBSan. `ctest --preset release` runs the logic
 tests (floor generator, room parser, items).
@@ -27,8 +30,8 @@ tests (floor generator, room parser, items).
 |-------------------|-----------------|------------------|
 | Move              | W A S D         | Left stick, D-pad |
 | Aim and fire      | Arrow keys      | Right stick      |
-| Sword             | Space           | X, right trigger |
-| Dodge roll        | Shift           | B, left trigger  |
+| Hammer            | Space           | X, right trigger |
+| Dash (winged chair) | Shift         | B, left trigger  |
 | Interact, buy     | E               | A                |
 | Switch flame      | Q, 1 2 3        | Y, right bumper  |
 | Map               | M               | Back             |
@@ -40,26 +43,28 @@ tests (floor generator, room parser, items).
 
 The title and pause menus hold **Style**, which switches the art style at once (every folder in
 `resources/themes`), and the music and sound toggles. These three choices are saved to
-`settings.cfg` in the user data folder (`~/.local/share/highwater/` on Linux) and restored at
+`settings.cfg` in the user data folder (`~/.local/share/hephaestus/` on Linux) and restored at
 start-up. `--theme ID` picks a style for one run without saving it; `--headless` runs neither read
 nor write the file.
 
-The three flames: **Phlegethon** burns for full damage, **Lethe** chills and slows, **Acheron**
-drains essence that heals you.
+The three flames: **Forge** burns for full damage, **Quench** chills and slows, **Temper** drains
+essence that heals you.
 
 ## How it plays
 
 - Doors bar shut while a room has enemies. Clear it to move on.
 - Treasure rooms hold a chest: big chests offer a choice of two items, small ones give coins.
 - Each floor has a shop. Coins drop from enemies.
-- Every attack is telegraphed. The dodge roll passes through shots and over lava.
+- Every attack is telegraphed. The dash passes through shots and over lava.
 - Lava burns, water slows, pits stop anything that walks, bushes burn or cut away, and Olympus
   throws lightning in storm rooms.
-- The Hydra regrows severed heads unless the wound is seared with Phlegethon fire.
+- Talos is open at the heel while stunned against a wall; Ares is open after a shield rush.
+- Typhon regrows severed heads unless the wound is seared with Forge fire.
+- Hera cannot leave her throne, and answers anyone who crowds her with a ring that throws them back.
 
 ## Developer options
 
-    ./build/release/highwater --help
+    ./build/release/hephaestus --help
 
 `--dev` turns on F1 (kill room), F2 (next floor), F3 (hitboxes), F4 (god), F5 (boss room).
 `--area`, `--floor` and `--boss` start a run somewhere specific. `--seed N` makes a run
@@ -67,14 +72,14 @@ reproducible.
 
 `--headless --bot` plays the game with no window, for soak tests:
 
-    ./build/debug/highwater --headless --bot --seed 7 --frames 20000
-    ./build/release/highwater --headless --bot --frames 3600 --shots /tmp/shots --shot-every 300
+    ./build/debug/hephaestus --headless --bot --seed 7 --frames 20000
+    ./build/release/hephaestus --headless --bot --frames 3600 --shots /tmp/shots --shot-every 300
 
 `--dump-audio DIR` renders every music track (its first 90 s, or all of a shorter one) and every
 sound effect to 16-bit stereo WAV files in DIR, without opening a window or an audio device, then
 exits. `DIR/manifest.txt` lists each file with its loop length and synthesis cost:
 
-    ./build/release/highwater --dump-audio /tmp/hh-audio
+    ./build/release/hephaestus --dump-audio /tmp/hh-audio
 
 ## Layout
 
@@ -89,13 +94,13 @@ tests link against.
 
 ### Rooms
 
-Rooms live in `resources/rooms/<area>.rooms` as plain text, in room pixels (512x384 with 16 px
+Rooms live in `resources/rooms/<area>.rooms` (`sea`, `lemnos`, `etna`, `road`, `olympus`) as plain text, in room pixels (512x384 with 16 px
 walls). Props are placed by the top-left of their layout box (the sizes are in
 `src/game/assets.cpp`), enemies and portals by their centre:
 
     room ember_corners combat
     lava_small 32 32
-    shade 150 110
+    wisp 150 110
 
 Room kinds are `start`, `combat`, `treasure`, `shop` and `portal`. A combat room may add `storm`.
 Floors, walls, decals and wall torches are tiled by the game and vary from room to room.
@@ -125,11 +130,14 @@ table in `items.cpp`.
 
 ## History
 
-Hell or Highwater began in 2020 as a group project for a university game design class, written in
-C++17 on SDL2 with a hand-rolled display tree. None of that code, art or sound is in this repository.
+The Rise of Hephaestus began in 2020 as Hell or Highwater, a mortal's revenge on Poseidon, made as a
+group project for a university game design class and written in C++17 on SDL2 with a hand-rolled
+display tree. None of that code, art or sound is in this repository.
 
-This version is a rewrite on SDL3 that keeps the areas, the bosses and the story. What changed
-and why:
+This version is a rewrite on SDL3. It first kept the old areas, bosses and story, then took the
+story of Hephaestus: the areas became five, Scylla and Charybdis became Ketos and the Whirlpool,
+Cerberus became Talos, the Hydra became Typhon, Poseidon became a throne-bound Hera, and Ares and the
+Bronze Bull were added. What changed in the rewrite and why:
 
 - **Ownership.** The old code mixed `new`, `delete` and `free` and deleted objects while iterating
   over them. Everything is now owned by value or `unique_ptr`, and removals happen at fixed points
@@ -138,11 +146,12 @@ and why:
   and win screens. The game now runs a fixed 60 Hz tick with one state machine.
 - **Collision.** String-id lookups became typed bodies, footprints and hit kinds.
 - **Content.** Rooms moved from positional number lists to the named format above. Bosses, the
-  shop, item choices, the dodge, the sword, the minimap and the death and victory screens are new.
+  shop, item choices, the dodge, the melee swing, the minimap and the death and victory screens are new.
 - **Art and sound.** The class project used sprites taken from commercial games and recorded
   music. All art is now original pixel art drawn by the scripts in `tools/art`, in selectable
   styles, and all sound is synthesised.
 - **Cast.** Enemies and props that had no place in Greek myth were recast without changing how
-  they play: the spirit is a Ker, the skeleton a Spartos, the wasp a Stymphalian bird, the nymph
-  a Nephele, the urchin a tripod of Hephaestus (still a sea urchin in the Ocean), and the angel
-  statues a Fury, a sunken column, a herm and a Nike. Hermes keeps the shops.
+  they play. Today the spirit is a gadfly of Hera, the ghost a wisp of the forge, the skeleton a
+  Spartos on the Road and Olympus and a bronze automaton on Lemnos and Etna, the wasp a bird of
+  Ares, the nymph a Nephele and the urchin a tripod (still a sea urchin in the Sea Cave). Hermes
+  keeps the shops.

@@ -40,11 +40,11 @@ constexpr Color kDefaultColors[] = {
 };
 static_assert(std::size(kDefaultColors) == static_cast<size_t>(ThemeColor::Count));
 
-constexpr const char* kAreaNames[] = {"hades", "ocean", "forest", "olympus"};
+constexpr const char* kAreaNames[] = {"sea", "lemnos", "etna", "road", "olympus"};
 static_assert(std::size(kAreaNames) == kAreaCount);
 
 constexpr Color kDefaultAmbient[] = {
-    {96, 88, 128, 255}, {110, 130, 150, 255}, {120, 130, 110, 255}, {200, 200, 215, 255}};
+    {110, 130, 150, 255}, {96, 88, 128, 255}, {128, 88, 76, 255}, {120, 130, 110, 255}, {200, 200, 215, 255}};
 static_assert(std::size(kDefaultAmbient) == kAreaCount);
 
 // Sprite id for an atlas name, or Count when the name is unknown.

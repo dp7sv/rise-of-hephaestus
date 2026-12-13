@@ -24,13 +24,18 @@ constexpr PropDef kProps[] = {
 static_assert(std::size(kProps) == static_cast<size_t>(PropKind::Count));
 
 constexpr AreaDef kAreas[] = {
-    {"Hades", Track::Hades, "Cerberus", "What a dank and dark place.", {214, 92, 60, 255}},
-    {"The Ocean", Track::Ocean, "Scylla and Charybdis",
-     "Salt on the air. His waters took her from me; now they will carry me to him.", {70, 160, 220, 255}},
-    {"The Forest", Track::Forest, "The Hydra", "Solid ground at last. Something hisses between the trees.",
-     {110, 190, 80, 255}},
-    {"Olympus", Track::Olympus, "Poseidon", "The halls of the gods. Poseidon is close.", {190, 170, 255, 255}},
+    {"The Sea Cave", Track::Sea, "Ketos and the Whirlpool", "Salt and dark water. Thetis kept a fire burning in here.",
+     {70, 160, 220, 255}},
+    {"Lemnos", Track::Lemnos, "Talos", "Lemnos. Good ore, honest fire, and something bronze stamping about.",
+     {214, 92, 60, 255}},
+    {"Etna", Track::Lemnos, "Typhon", "Etna. The forge sits on Typhon's chest; every blow I strike, he feels.",
+     {255, 120, 40, 255}},
+    {"The Vineyard Road", Track::Road, "Ares",
+     "The road home. Dionysus brought the wine. My brother Ares brought his spear.", {150, 190, 80, 255}},
+    {"Olympus", Track::Olympus, "Hera", "Olympus. She is still sitting on my throne. Of course she is.",
+     {250, 205, 90, 255}},
 };
+static_assert(std::size(kAreas) == kAreaCount);
 
 }  // namespace
 
@@ -39,17 +44,17 @@ const AreaDef& areaDef(Area area) { return kAreas[static_cast<size_t>(area)]; }
 
 Color fireColor(FireType type) {
     switch (type) {
-        case FireType::Lethe: return {90, 150, 255, 255};
-        case FireType::Acheron: return {255, 90, 220, 255};
+        case FireType::Quench: return {90, 150, 255, 255};
+        case FireType::Temper: return {255, 90, 220, 255};
         default: return {255, 150, 50, 255};
     }
 }
 
 const char* fireName(FireType type) {
     switch (type) {
-        case FireType::Lethe: return "Lethe";
-        case FireType::Acheron: return "Acheron";
-        default: return "Phlegethon";
+        case FireType::Quench: return "Quench";
+        case FireType::Temper: return "Temper";
+        default: return "Forge";
     }
 }
 
