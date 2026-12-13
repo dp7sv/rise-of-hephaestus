@@ -1,10 +1,9 @@
 import math
 import random
 
-from hhart.color import bayer
-
-from .tiles_fo_kit import (DECAL, DOOR_LONG, EMBLEM, JAMB, T, canvas, copy, ellipse, falloff, h01,
-                           images, mirror, outline, pick, polyline, rotate_cw, seg_dist, stamp, tnoise)
+from .tiles_fo_kit import (DECAL, DOOR_LONG, JAMB, T, canvas, ellipse, falloff, h01, images, mirror, pick,
+                           polyline, rotate_cw, stamp, tnoise)
+from .tiles_fo_vine import thyrsus_emblem
 
 EARTH = ["K1", "E0", "E1", "E2"]
 MOSS = ["G0", "G1", "G2"]
@@ -673,104 +672,6 @@ def decals():
     return [decal_leaves(), decal_mushrooms(), decal_roots(), decal_drum(), decal_skin(), decal_puddle()]
 
 
-# Centreline points of the serpent: the spiral coil from tail to neck root, then seven necks to their heads.
-def serpent_paths(c, cy):
-    turns = 2.0
-    end = turns * 2 * math.pi
-    r0, r1 = 6, 36
-    coil = []
-    th = 0.0
-    while th <= end:
-        r = r0 + (r1 - r0) * th / end
-        ang = th - end - math.pi / 2
-        coil.append((c + r * math.cos(ang), cy + r * math.sin(ang), min(5.5, 1.6 + th * 0.8)))
-        th += 0.6 / max(r, 6)
-    rx, ry, _ = coil[-1]
-    necks, heads = [], []
-    for i in range(7):
-        a = -math.pi / 2 + (i - 3) * 0.42
-        L = 50 - abs(i - 3) * 3
-        hx, hy = rx + L * math.cos(a), ry + L * math.sin(a)
-        bend = 6 * (1 if i % 2 else -1)
-        ctrl = (rx + (hx - rx) * 0.5 - math.sin(a) * bend, ry + (hy - ry) * 0.5 + math.cos(a) * bend)
-        pts = []
-        for s in range(41):
-            t = s / 40
-            x = (1 - t) ** 2 * rx + 2 * (1 - t) * t * ctrl[0] + t * t * hx
-            y = (1 - t) ** 2 * ry + 2 * (1 - t) * t * ctrl[1] + t * t * hy
-            pts.append((x, y, 4.4 - 1.4 * t))
-        necks.append(pts)
-        heads.append((hx + 2 * math.cos(a), hy + 2 * math.sin(a), a))
-    return coil, necks, heads
-
-
-# Distance-to-centreline field of a list of (x, y, half-width) points, minimised into field.
-def stroke(field, pts):
-    for x0, y0, w in pts:
-        for y in range(int(y0 - w - 2), int(y0 + w + 3)):
-            for x in range(int(x0 - w - 2), int(x0 + w + 3)):
-                if 0 <= x < EMBLEM and 0 <= y < EMBLEM:
-                    d = math.hypot(x + 0.5 - x0, y + 0.5 - y0) / w
-                    if d < field[y][x]:
-                        field[y][x] = d
-
-
-# Coiled many-headed serpent laid out in mossy stones inside a ring of stones.
-def emblem():
-    cv = canvas(EMBLEM, EMBLEM)
-    c, cy = EMBLEM / 2, EMBLEM / 2 + 28
-    field = [[9.0] * EMBLEM for _ in range(EMBLEM)]
-    coil, necks, heads = serpent_paths(c, cy)
-    stroke(field, coil)
-    for n in necks:
-        stroke(field, n)
-    eyes = []
-    for hx, hy, a in heads:
-        dx, dy = math.cos(a), math.sin(a)
-        for y in range(int(hy - 8), int(hy + 9)):
-            for x in range(int(hx - 8), int(hx + 9)):
-                u = (x + 0.5 - hx) * dx + (y + 0.5 - hy) * dy
-                v = -(x + 0.5 - hx) * dy + (y + 0.5 - hy) * dx
-                d = math.hypot(u / 7.5, v / max(2.0, 5.6 - 0.35 * u))
-                if 0 <= x < EMBLEM and 0 <= y < EMBLEM and d < field[y][x]:
-                    field[y][x] = d
-        eyes.append((round(hx - dy * 2.5), round(hy + dx * 2.5)))
-        eyes.append((round(hx + dy * 2.5), round(hy - dx * 2.5)))
-    ring = lambda x, y: abs(math.hypot(x + 0.5 - c, y + 0.5 - c) - 76) < 2.2
-    for by in range(0, EMBLEM, 4):
-        off = (by // 4) % 2 * 2
-        for bx in range(0, EMBLEM, 4):
-            sx = int(bx + off)
-            mx, my = sx + 1, by + 1
-            if not (0 <= mx < EMBLEM and 0 <= my < EMBLEM):
-                continue
-            f = field[my][mx]
-            if f < 1.0:
-                if f > 0.62:
-                    keys = ("K2", "K3", "K4")
-                elif h01(mx, my, 82) < 0.3:
-                    keys = ("G0", "G1", "G2")
-                else:
-                    keys = ("K3", "K4", "K5")
-            elif ring(mx, my):
-                keys = ("K2", "K3", "K3") if h01(mx, my, 83) < 0.75 else ("G0", "G0", "G1")
-            else:
-                continue
-            lo, mid, hi = keys
-            drop = int(h01(sx, by, 84) * 6)
-            for j in range(3):
-                for i in range(3):
-                    if drop < 4 and (i, j) == ((0, 0), (2, 0), (0, 2), (2, 2))[drop]:
-                        continue
-                    k = hi if i + j == 0 else (lo if i + j >= 3 else mid)
-                    cv.set(sx + i, by + j, k)
-    for x, y in eyes:
-        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            cv.set(x + dx - 1, y + dy - 1, "K1")
-        cv.set(x, y, "G2")
-    return cv
-
-
 # All forest sprites as (name, frames, fps).
 def sprites():
     return [
@@ -784,5 +685,5 @@ def sprites():
         ("door.south", images(door_south()), 0),
         ("door.west", images(door_west()), 0),
         ("decal", images(decals()), 0),
-        ("emblem", images([emblem()]), 0),
+        ("emblem", images([thyrsus_emblem()]), 0),
     ]

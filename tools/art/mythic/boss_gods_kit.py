@@ -204,11 +204,6 @@ def tube(points, radius, step=0.5):
     return {p: b[1:] for p, b in best.items()}
 
 
-# Capsule from a to b with radii ra, rb, as a tube.
-def limb(a, b, ra, rb):
-    return tube([a, b], lambda f: ra + (rb - ra) * f)
-
-
 # Normals of a rounded mask: {(x, y): (nx, ny, nz, d)} with a circular edge profile of radius rad.
 def dome(mask, rad):
     xs = [p[0] for p in mask]
@@ -298,24 +293,17 @@ def mirror_rows(halves, dark=None, centre=""):
     return out
 
 
-# Key grid flipped left-right.
-def flip(keys):
-    return [list(reversed(r)) for r in keys]
-
-
-# Key grid rotated by deg degrees (clockwise on screen) about pivot (px, py), nearest neighbour, same size.
-def rotate(keys, deg, pivot):
+# Key grid with the K0 pixels that touch transparency removed (the scene redraws the outline).
+def strip_outline(keys):
     h, w = len(keys), len(keys[0])
-    a = math.radians(deg)
-    ca, sa = math.cos(a), math.sin(a)
-    out = [[None] * w for _ in range(h)]
-    px, py = pivot
+    out = [r[:] for r in keys]
     for y in range(h):
         for x in range(w):
-            dx, dy = x + 0.5 - px, y + 0.5 - py
-            sx = ca * dx + sa * dy + px
-            sy = -sa * dx + ca * dy + py
-            i, j = int(math.floor(sx)), int(math.floor(sy))
-            if 0 <= i < w and 0 <= j < h:
-                out[y][x] = keys[j][i]
+            if keys[y][x] != "K0":
+                continue
+            for dx, dy in NB4:
+                u, v = x + dx, y + dy
+                if not (0 <= u < w and 0 <= v < h) or keys[v][u] is None:
+                    out[y][x] = None
+                    break
     return out

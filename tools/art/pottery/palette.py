@@ -33,6 +33,7 @@ GROUND = {
     "ocean": {"ground": "S0", "line": "S1", "accent": "S2"},
     "forest": {"ground": "V0", "line": "V1", "accent": "V2"},
     "olympus": {"ground": "W1", "line": "W2", "accent": "F0"},
+    "etna": {"ground": "K1", "line": "K0", "accent": "R1"},
 }
 
 

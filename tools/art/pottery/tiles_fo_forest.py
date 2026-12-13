@@ -1,9 +1,9 @@
 import math
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from .palette import rgba
-from .style import canvas, px, rect
+from .style import canvas, contour, px, rect
 from .tiles_fo_kit import (DECAL, EMBLEM, T, check, door_north, door_south, grid, line, mirror, oval, put, ring,
                            to_west, tondo, top_corner, wall_top)
 
@@ -435,55 +435,129 @@ def decals():
     return out
 
 
-COILS = 2.25
-COIL_R0 = 6
-COIL_R1 = 52
-BODY = 3.6
-STEPS = 900
+KANTHAROS = [
+    "..GGGGG.................................GGGGG..",
+    ".GGGGGGG...............................GGGGGGG.",
+    "GGG...GGG.............................GGG...GGG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGG...........................GGG.....GG",
+    "GG.....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG.....GG",
+    "GG......GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG......GG",
+    "GG.......ggggggggggggggggggggggggggggg.......GG",
+    "GG.......GGGGGGGGGGGGGGGGGGGGGGGGGGGGG.......GG",
+    "GG.......ggggggggggggggggggggggggggggg.......GG",
+    "GG.......GGGGGGGGGGGGGGGGGGGGGGGGGGGGG.......GG",
+    "GG.......GGgGGGgGGGgGGGgGGGgGGGgGGGgGG.......GG",
+    "GG.......GGgGGGgGGGgGGGgGGGgGGGgGGGgGG.......GG",
+    ".GG.......GGGGGGGGGGGGGGGGGGGGGGGGGGG.......GG.",
+    ".GGG......ggggggggggggggggggggggggggg......GGG.",
+    "..GGG......GGGGGGGGGGGGGGGGGGGGGGGGG......GGG..",
+    "...GGGG....GGGgGGgGGgGGgGGgGGgGGgGGG....GGGG...",
+    ".....GGGGGGGGGgGGgGGgGGgGGgGGgGGgGGGGGGGGG.....",
+    ".............GGGGgGGgGGgGGgGGgGGGG.............",
+    "..............GGGgGGgGGgGGgGGgGGG..............",
+    "...............GGGGGGGGGGGGGGGGG...............",
+    ".................GGGGGGGGGGGGG.................",
+    "...................GGGGGGGGG...................",
+    ".....................GGGGG.....................",
+    ".....................GGGGG.....................",
+    "....................GGGGGGG....................",
+    ".....................GGGGG.....................",
+    ".....................GGGGG.....................",
+    ".....................GGGGG.....................",
+    "...................GGGGGGGGG...................",
+    "................GGGGGGGGGGGGGGG................",
+    "..............GGGGGGGGGGGGGGGGGGG..............",
+    "..............GGGGGGGGGGGGGGGGGGG..............",
+    "...............ggggggggggggggggg...............",
+    "..............GGGGGGGGGGGGGGGGGGG..............",
+]
+
+VINE_R = 57
+VINE_W = 2
+LEAVES_N = 18
+LEAF_L = 10
+GRAPES = (2, 5, 8, 11, 14, 17)
+THYRSUS = ((36, 126), (104, 58))
+CONE_L = 13
+CONE_W = 6
+CUP_POS = (57, 61)
+TIE = 5
 
 
-# Point on the serpent's spiral at parameter t in [0, 1] (0 the tail at the centre).
-def coil(t):
-    a = t * COILS * 2 * math.pi
-    r = COIL_R0 + t * (COIL_R1 - COIL_R0)
-    return EMBLEM / 2 + math.cos(a) * r, EMBLEM / 2 + math.sin(a) * r
+# Ivy leaf polygon whose stalk starts at (x, y), pointing along angle a, l pixels long.
+def ivy_leaf(x, y, a, l):
+    fx, fy = math.cos(a), math.sin(a)
+    nx, ny = -fy, fx
+    pts = [(0, 0), (0.25, 0.1), (0.2, 0.5), (0.5, 0.45), (0.6, 0.25), (1, 0), (0.6, -0.25), (0.5, -0.45),
+           (0.2, -0.5), (0.25, -0.1)]
+    return [(x + fx * u * l + nx * v * l, y + fy * u * l + ny * v * l) for u, v in pts]
 
 
-# Half-width of the serpent's body at t: a thin tail swelling to the neck.
-def girth(t):
-    return 0.8 + BODY * min(1.0, t * 2.5)
+# Ring of vine: a round stem with ivy leaves turning in and out and grape clusters between them.
+def vine_ring(img):
+    d = ImageDraw.Draw(img)
+    c = EMBLEM / 2 - 0.5
+    d.ellipse((c - VINE_R, c - VINE_R, c + VINE_R, c + VINE_R), outline=rgba(MARK), width=VINE_W)
+    for i in range(LEAVES_N):
+        a = (i + 0.5) * 2 * math.pi / LEAVES_N
+        out = i % 2 == 0
+        x, y = c + math.cos(a) * VINE_R, c + math.sin(a) * VINE_R
+        d.polygon(ivy_leaf(x, y, a + (0.6 if out else math.pi - 0.6), LEAF_L), fill=rgba(MARK))
+        if i in GRAPES:
+            ga = a + math.pi / LEAVES_N
+            gx, gy = c + math.cos(ga) * (VINE_R - 4), c + math.sin(ga) * (VINE_R - 4)
+            ux, uy = -math.cos(ga), -math.sin(ga)
+            for k, (u, v) in enumerate(((0, -2), (0, 2), (3, 0), (6, 0), (3, -3), (3, 3))):
+                bx, by = gx + ux * u - uy * v, gy + uy * u + ux * v
+                rect(img, round(bx) - 1, round(by) - 1, 2, 2, ACCENT if k in (0, 3) else MARK)
 
 
-# Boss emblem: a coiled serpent in a ringed tondo, olive lines on the dark ground.
+# Thyrsus behind the cup: a staff with a scaled pine-cone tip, two ivy leaves and a tied band.
+def thyrsus(img):
+    d = ImageDraw.Draw(img)
+    (x0, y0), (x1, y1) = THYRSUS
+    d.line([(x0, y0), (x1, y1)], fill=rgba(MARK), width=3)
+    L = math.hypot(x1 - x0, y1 - y0)
+    fx, fy = (x1 - x0) / L, (y1 - y0) / L
+    nx, ny = -fy, fx
+    a = math.atan2(fy, fx)
+    for side in (1, -1):
+        d.polygon(ivy_leaf(x1, y1, a + side * 1.25, LEAF_L), fill=rgba(MARK))
+    cx, cy = x1 + fx * CONE_L, y1 + fy * CONE_L
+    cone = [(cx + fx * CONE_L * math.cos(t) + nx * CONE_W * math.sin(t),
+             cy + fy * CONE_L * math.cos(t) + ny * CONE_W * math.sin(t))
+            for t in [k * math.pi / 16 for k in range(32)]]
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).polygon(cone, fill=255)
+    img.paste(Image.new("RGBA", img.size, rgba(MARK)), (0, 0), mask)
+    inner = mask.filter(ImageFilter.MinFilter(5))
+    m = inner.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if m[x, y] and (x + y) % 4 == 0 and (x - y) % 4 == 0:
+                img.putpixel((x, y), rgba(GROUND))
+    tx, ty = x1 - fx * TIE, y1 - fy * TIE
+    d.line([(tx - nx * 2, ty - ny * 2), (tx + nx * 2, ty + ny * 2)], fill=rgba(ACCENT), width=2)
+    d.ellipse((x0 - 3, y0 - 3, x0 + 3, y0 + 3), fill=rgba(MARK))
+
+
+# The kantharos in front of the staff, set off from it by a ring of ground colour.
+def kantharos(img):
+    cup = contour(contour(grid(KANTHAROS), GROUND), GROUND)
+    img.alpha_composite(cup, (CUP_POS[0] - 2, CUP_POS[1] - 2))
+
+
+# Boss emblem of Dionysus: a thyrsus crossed with a kantharos inside a ring of vine and ivy, olive on the dark ground.
 def emblem():
     img = tondo(MARK, GROUND)
-    mask = Image.new("L", (EMBLEM, EMBLEM), 0)
-    d = ImageDraw.Draw(mask)
-    for i in range(STEPS + 1):
-        t = i / STEPS
-        x, y = coil(t)
-        w = girth(t)
-        d.ellipse((x - w, y - w, x + w, y + w), fill=255)
-    hx, hy = coil(1.0)
-    ax, ay = coil(0.985)
-    fx, fy = hx - ax, hy - ay
-    L = math.hypot(fx, fy)
-    fx, fy = fx / L, fy / L
-    nx, ny = -fy, fx
-    head = [(hx - fx * 2 + nx * 6, hy - fy * 2 + ny * 6), (hx + fx * 7 + nx * 4, hy + fy * 7 + ny * 4),
-            (hx + fx * 11, hy + fy * 11), (hx + fx * 7 - nx * 4, hy + fy * 7 - ny * 4),
-            (hx - fx * 2 - nx * 6, hy - fy * 2 - ny * 6)]
-    d.polygon(head, fill=255)
-    img.paste(Image.new("RGBA", (EMBLEM, EMBLEM), rgba(MARK)), (0, 0), mask)
-    for i in range(40, STEPS - 20, 11):
-        x, y = coil(i / STEPS)
-        rect(img, round(x) - 1, round(y) - 1, 2, 2, GROUND)
-    ex, ey = hx + fx * 4 + nx * 2, hy + fy * 4 + ny * 2
-    rect(img, round(ex), round(ey), 2, 2, GROUND)
-    tip = (hx + fx * 11, hy + fy * 11)
-    for side in (1, -1):
-        line(img, [(round(tip[0] + fx), round(tip[1] + fy)), (round(tip[0] + fx * 4), round(tip[1] + fy * 4)),
-                   (round(tip[0] + fx * 6 + nx * 2 * side), round(tip[1] + fy * 6 + ny * 2 * side))], ACCENT)
+    vine_ring(img)
+    thyrsus(img)
+    kantharos(img)
     return img
 
 

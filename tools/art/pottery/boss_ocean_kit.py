@@ -50,6 +50,15 @@ def bez(p, t):
                  for i in range(2))
 
 
+# Unit tangent of a cubic Bezier at t.
+def bez_tan(p, t):
+    u = 1 - t
+    d = [3 * u * u * (p[1][i] - p[0][i]) + 6 * u * t * (p[2][i] - p[1][i]) + 3 * t * t * (p[3][i] - p[2][i])
+         for i in range(2)]
+    n = math.hypot(*d) or 1.0
+    return d[0] / n, d[1] / n
+
+
 # Flat tube along a cubic Bezier, radius easing from r0 to r1: the union of discs along the curve.
 def tube(img, ctrl, r0, r1, key):
     n = max(12, int(sum(math.dist(ctrl[i], ctrl[i + 1]) for i in range(3)) * 2))
@@ -111,6 +120,24 @@ def despeckle(img, key, fill):
                 lone.append((x, y))
     for p in lone:
         px[p] = col
+
+
+# Turn pixels of key that touch a pixel of other (4-neighbours) into fg: a 1 px line on key's side of the seam.
+def seam(img, key, other, fg="K0"):
+    want, near, col = rgba(key), rgba(other), rgba(fg)
+    px = img.load()
+    w, h = img.size
+    marks = [(x, y) for y in range(h) for x in range(w) if px[x, y] == want and
+             any(0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy] == near for dx, dy in NB4)]
+    for p in marks:
+        px[p] = col
+
+
+# Copy of img keeping only the pixels where mask is opaque.
+def clip(img, mask):
+    out = new(*img.size)
+    out.paste(img, (0, 0), mask.getchannel("A"))
+    return out
 
 
 # Raise if img holds colours outside the palette or partial alpha.

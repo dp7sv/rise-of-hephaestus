@@ -4,7 +4,7 @@ from PIL import ImageDraw
 
 from . import seed
 from .palette import rgba
-from .style import canvas, pattern, rect
+from .style import canvas, pattern, px, rect
 from .tiles_fo_kit import (DECAL, EMBLEM, T, check, door_north, door_south, grid, line, mirror, put, ring, to_west,
                            tondo, top_corner, wall_top)
 
@@ -328,50 +328,131 @@ def decals():
     return out
 
 
-LINE_W = 2
-CROWN_W = 27
-CROWN_TOP = 84
-CROWN_BAND = 104
-CROWN_LOW = 116
-PRONG = 20
+THRONE = [
+    "..kkk...................................kkk..",
+    ".kkkkk.................................kkkkk.",
+    "kkkkkkk...kkkkkkkkkkkkkkkkkkkkkkkkk...kkkkkkk",
+    "kkkekkk.kkkkkkkkkkkkkkkkkkkkkkkkkkkkk.kkkekkk",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "..kkkkkeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeekkkkk..",
+    "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "....kkkkekkekkekkekkekkekkekkekkekkekkkkk....",
+    "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "....kkkkeeeeeeeeeeeeeeeeeeeeeeeeeeeeekkkk....",
+    "....kkkkeeeeeeeeeeeeeeeeeeeeeeeeeeeeekkkk....",
+    "....kkkkeekkkkkkkkkkkkkkkkkkkkkkkkkeekkkk....",
+    "....kkkkeekeeeeeeeeeeeeeeeeeeeeeeekeekkkk....",
+    "....kkkkeekeeeeeeeeeeeeeeeeeeeeeeekeekkkk....",
+    "....kkkkeekeeeeeeeeeekekeeeeeeeeeekeekkkk....",
+    "....kkkkeekeeeeeeeeekkkkkeeeeeeeeekeekkkk....",
+    "....kkkkeekeeeeeeeekkkekkkeeeeeeeekeekkkk....",
+    ".kkkkkkkeekeeeeeeekkkeoekkkeeeeeeekeekkkkkkk.",
+    "kkkkkkkkeekeeeeeeekkeoooekkeeeeeeekeekkkkkkkk",
+    "kkkkekkkeekeeeeeeekkkeoekkkeeeeeeekeekkkekkkk",
+    "kkkkekkkeekeeeeeeeekkkekkkeeeeeeeekeekkkekkkk",
+    "kkkkekkkeekeeeeeeeeekkkkkeeeeeeeeekeekkkekkkk",
+    "kkkkekkkeekeeeeeeeeeekekeeeeeeeeeekeekkkekkkk",
+    "kkkkekkkeekeeeeeeeeeeeeeeeeeeeeeeekeekkkekkkk",
+    "kkkkekkkeekeeeeeeeeeeeeeeeeeeeeeeekeekkkekkkk",
+    "kkkkekkkeekkkkkkkkkkkkkkkkkkkkkkkkkeekkkekkkk",
+    "kkkkekkkeeeeeeeeeeeeeeeeeeeeeeeeeeeeekkkekkkk",
+    "kkkkekkkeeeeeeeeeeeeeeeeeeeeeeeeeeeeekkkekkkk",
+    "kkkkekkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkekkkk",
+    "kkkkekkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkekkkk",
+    "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+    "kkekkkekkkekkkekkkekkkekkkekkkekkkekkkekkkekk",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "....kkkk.............................kkkk....",
+    "....kkkk.............................kkkk....",
+    "....kkkk.............................kkkk....",
+    "....eeee.............................eeee....",
+    "...kkkkkk...........................kkkkkk...",
+    "...kkkkkk...........................kkkkkk...",
+    "...kkkkkk...........................kkkkkk...",
+    "....eeee.............................eeee....",
+    "....kkkk.............................kkkk....",
+    "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "....kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "....kkkk.............................kkkk....",
+    "....kkkk.............................kkkk....",
+    "..kkkkkkk...........................kkkkkkk..",
+    ".kkekkekk...........................kkekkekk.",
+    ".............................................",
+    "............kkkkkkkkkkkkkkkkkkkkk............",
+    "............kkkkkkkkkkkkkkkkkkkkk............",
+    ".............eeeeeeeeeeeeeeeeeee.............",
+    ".............kkkkkkkkkkkkkkkkkkk.............",
+    ".............kkk.............kkk.............",
+    ".............kkk.............kkk.............",
+]
+
+CROWN = [
+    "................kkk................",
+    "................kok................",
+    ".................k.................",
+    "..........kkk...kkk...kkk..........",
+    "..........kok...kkk...kok..........",
+    "...........k...kkkkk...k...........",
+    "....kkk...kkk..kkkkk..kkk...kkk....",
+    "....kok...kkk.kkkkkkk.kkk...kok....",
+    ".....k...kkkkkkkkkkkkkkkkk...k.....",
+    "....kkk..kkkkkkkkkkkkkkkkk..kkk....",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
+    "keeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeek",
+    "kkkkookkkkookkkkookkkkookkkkookkkkk",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+]
+
+EYES = 20
+EYE_R = 58
+EYE_L = 9
+EYE_W = 4
+THRONE_POS = (58, 68)
+CROWN_POS = (63, 49)
 
 
-# Barbed point of a prong at (x, y) pointing up.
-def point(img, x, y):
-    ImageDraw.Draw(img).polygon([(x, y - 7), (x + 4, y), (x + 1, y - 1), (x + 1, y + 2), (x - 1, y + 2),
-                                 (x - 1, y - 1), (x - 4, y)], fill=rgba(MARK))
+# One peacock-feather eye at angle a on the ring: a teardrop pointing inward around a solid eye with a gold pupil.
+def feather_eye(img, a):
+    d = ImageDraw.Draw(img)
+    c = EMBLEM / 2 - 0.5
+    fx, fy = -math.cos(a), -math.sin(a)
+    nx, ny = -fy, fx
+    x0, y0 = c - fx * EYE_R, c - fy * EYE_R
+
+    def at(u, v):
+        return (x0 + fx * u + nx * v, y0 + fy * u + ny * v)
+    tear = [at(EYE_L * 0.55 * (1 - math.cos(t)) - EYE_L * 0.35, EYE_W * math.sin(t) * (1.2 - 0.5 * (1 - math.cos(t)) / 2))
+            for t in [k * math.pi / 10 for k in range(21)]]
+    d.polygon(tear, outline=rgba(MARK))
+    ex, ey = at(0, 0)
+    d.ellipse((ex - 2, ey - 2, ex + 2, ey + 2), fill=rgba(MARK))
+    px(img, round(ex), round(ey), GOLD)
+    sx, sy = at(-EYE_L * 0.35, 0)
+    tx, ty = at(-EYE_L * 0.35 - 4, 0)
+    d.line([(sx, sy), (tx, ty)], fill=rgba(MARK), width=1)
 
 
-# Boss emblem: a crown over the shaft of a trident in a ringed tondo, drawn in grey slip lines on the marble.
+# Border of peacock feathers: eyes on a thin ring, their shafts on the ring and their points toward the centre.
+def feather_border(img):
+    d = ImageDraw.Draw(img)
+    c = EMBLEM / 2 - 0.5
+    r = EYE_R + EYE_L * 0.35 + 4
+    d.ellipse((c - r, c - r, c + r, c + r), outline=rgba(MARK))
+    for i in range(EYES):
+        feather_eye(img, i * 2 * math.pi / EYES)
+
+
+# Boss emblem of Hera: a high-backed throne under her crown inside a border of peacock feathers, grey slip on marble.
 def emblem():
     img = tondo(MARK, GROUND)
-    d = ImageDraw.Draw(img)
-    c = EMBLEM // 2
-    k = rgba(MARK)
-    d.rectangle((c - 1, 24, c + 1, 142), fill=k)
-    d.ellipse((c - 3, 138, c + 3, 144), fill=k)
-    d.line([(c - PRONG, 30), (c - PRONG, 46), (c - 14, 54), (c - 2, 56)], fill=k, width=LINE_W + 1)
-    d.line([(c + PRONG, 30), (c + PRONG, 46), (c + 14, 54), (c + 2, 56)], fill=k, width=LINE_W + 1)
-    for x in (c - PRONG, c, c + PRONG):
-        point(img, x if x == c else x + (1 if x > c else 0), 22 if x == c else 30)
-    d.ellipse((c - 4, 58, c + 4, 64), fill=k)
-    pts = [(c - CROWN_W, CROWN_BAND)]
-    for i in range(5):
-        x0 = c - CROWN_W + i * CROWN_W * 2 / 5
-        pts += [(x0 + CROWN_W / 5, CROWN_TOP + (6 if i in (1, 3) else 0)), (x0 + CROWN_W * 2 / 5, CROWN_BAND - 6)]
-    pts[-1] = (c + CROWN_W, CROWN_BAND)
-    poly_pts = pts + [(c + CROWN_W, CROWN_LOW), (c - CROWN_W, CROWN_LOW)]
-    d.polygon(poly_pts, fill=rgba(GROUND))
-    d.line(poly_pts + [poly_pts[0]], fill=k, width=LINE_W)
-    d.line([(c - CROWN_W, CROWN_BAND), (c + CROWN_W, CROWN_BAND)], fill=k, width=LINE_W)
-    for i in range(5):
-        x0 = c - CROWN_W + i * CROWN_W * 2 / 5 + CROWN_W / 5
-        y0 = CROWN_TOP + (6 if i in (1, 3) else 0)
-        d.ellipse((x0 - 2, y0 - 5, x0 + 2, y0 - 1), fill=k)
-    for x in range(c - CROWN_W + 5, c + CROWN_W - 3, 6):
-        d.rectangle((x, CROWN_BAND + 5, x + 1, CROWN_BAND + 6), fill=k)
-    for x in (c - 12, c, c + 12):
-        d.rectangle((x - 1, CROWN_BAND + 4, x + 1, CROWN_BAND + 7), fill=rgba(GOLD))
+    feather_border(img)
+    img.alpha_composite(grid(THRONE, MARKS), THRONE_POS)
+    img.alpha_composite(grid(CROWN, MARKS), CROWN_POS)
     return img
 
 

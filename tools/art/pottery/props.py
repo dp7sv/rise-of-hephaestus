@@ -7,14 +7,12 @@ from .style import dark_glaze
 
 BRAZIER_FPS = 10
 POOL_FPS = 4
-FURY_BODY = "C0"
 
 
 # Add every room prop (standing and floor) to the props sheet and save it.
 def build(out_dir):
     sheet = Sheet()
-    fury, *others = stand.statues()
-    sheet.add("prop.statue", [dark_glaze(fury, FURY_BODY), *others])
+    sheet.add("prop.statue", stand.statues())
     sheet.add("prop.chest", stand.chests_big())
     sheet.add("prop.chest.small", stand.chests_small())
     sheet.add("prop.bush", nature.bush())

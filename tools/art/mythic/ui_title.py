@@ -4,350 +4,214 @@ from hhart.color import bayer
 from hhart.noise import fbm, hash01
 
 from .style import Canvas
-from .ui_letters import CAP, letter_line, line_width, rule
-from .ui_paint import COLD_UP, H, W, band, cloud_bank, light, lift, pick, polys, stamp
+from .ui_cast import dionysus, rider, satyr
+from .ui_letters import letter_line, line_width
+from .ui_paint import COLD_UP, H, W, band, cloud_bank, light, pick, polys
 
-LINE1_Y = 18
-LINE2_Y = 74
-HORIZON = 194
-SHORE = 222
-CALM_TOP = 250
-BREAK = (404, 150)
-FOOT = (88, 236)
-SKY_RAMP = ["K1", "K2", "K3", "K4", "V0", "V1", "U0", "O3"]
-
-
-# Openness of the sky at (x, y): 1 at the heart of the cloud break, 0 far from it.
-def openness(x, y, rx=175.0, ry=105.0):
-    bx, by = BREAK
-    return max(0.0, 1 - math.hypot((x - bx) / rx, (y - by) / ry))
-
-
-# Sky key for a light level (0 dark .. 7 brightest) at (x, y), dithered between levels.
-def sky_key(level, x, y):
-    return band(SKY_RAMP, level / (len(SKY_RAMP) - 1), x, y, 0.45)
+LINE1_Y = 12
+LINE2_Y = 64
+HORIZON = 214
+ROAD_Y = 266
+CALM_TOP = 270
+PEAK = (448, 112)
+GLOW = (70, 214)
+NIGHT_RAMP = ["K0", "K1", "K2", "K3", "K4", "V0", "V1", "U0", "O3"]
+EMBER_RAMP = ["K1", "R0", "W1", "R1", "W2", "R2", "W3", "F0"]
+SNOW = ["K5", "O0", "O1", "O2", "O3"]
+WARMABLE = {"K0", "K1", "K2", "K3", "K4", "R0", "W1", "W2", "A0", "E0", "E1"}
+STAR_SKY = {"K1", "K2"}
+SATYR_X, RIDER_X, DIONYSUS_X = 92, 162, 278
 
 
-# Background sky: dark storm grey brightening, unevenly, into the pale light of the cloud break.
-def backdrop(cv):
+# Moonlight on Olympus at (x, y): 1 at the peak, falling to 0 a long way off.
+def moon(x, y):
+    return max(0.0, 1 - math.hypot((x - PEAK[0]) / 220, (y - PEAK[1]) / 150))
+
+
+# Forge glow from Lemnos far below on the left horizon at (x, y): 1 at its heart, broken up by drifting smoke.
+def forge(x, y):
+    d = math.hypot((x - GLOW[0]) / 170, (y - GLOW[1]) / 52)
+    return max(0.0, 1 - d - (fbm(x, y * 2.5, 18.0, 23, 3) - 0.5) * 0.5 * (y < GLOW[1]))
+
+
+# Night sky: near-black at the top, cold toward Olympus, warmed low on the left by the forge, with sparse stars.
+def sky(cv):
     for y in range(HORIZON + 1):
         for x in range(W):
-            o = openness(x, y, 140, 92)
-            o = max(0.0, o + (fbm(x, y * 2, 30.0, 17, 3) - 0.5) * 0.5 * (o > 0))
-            lvl = 1.0 + y / HORIZON * 1.6 + min(1.0, o * 1.3) ** 1.5 * 6.0
-            cv.px[y][x] = sky_key(min(lvl, 7), x, y)
+            lvl = 0.6 + y / HORIZON * 1.4 + moon(x, y) ** 1.6 * 2.6
+            key = band(NIGHT_RAMP, lvl / (len(NIGHT_RAMP) - 1), x, y, 0.5)
+            f = forge(x, y) ** 1.3
+            if f > 0.05:
+                key = band(EMBER_RAMP, f * 0.8, x, y, 0.6) if f > 0.25 else (key if f < bayer(x, y) * 0.5 else "R0")
+            cv.px[y][x] = key
+    for i in range(140):
+        x, y = int(hash01(i, 1, 3) * W), int(hash01(i, 2, 3) ** 1.4 * (HORIZON - 40))
+        if cv.px[y][x] in STAR_SKY and forge(x, y) < 0.1:
+            cv.px[y][x] = "V1" if hash01(i, 3, 3) < 0.25 else "V0"
+            if hash01(i, 4, 3) < 0.08:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    cv.set(x + dx, y + dy, "V0")
+                cv.px[y][x] = "U0"
 
 
-# Cloud bank for the title sky, lit by the cloud break.
-def bank(cv, seed, x0, x1, y_base, depth, rmin, rmax, base=1.0, gain=4.5, hang=False, lining=2):
-    cloud_bank(cv, seed, x0, x1, y_base, depth, rmin, rmax, SKY_RAMP, base, gain, hang, lining, openness, HORIZON + 1)
+# Smoke rising from the forge on Lemnos, leaning right on the wind, lit red from below.
+def smoke(cv):
+    gx, gy = GLOW
+    for y in range(60, HORIZON - 12):
+        t = (HORIZON - 12 - y) / (HORIZON - 72)
+        cx = gx + 2 + t * t * 70 + 6 * math.sin(y * 0.08)
+        half = 3 + t * 22
+        for x in range(int(cx - half - 2), int(cx + half + 3)):
+            u = abs(x - cx) / half
+            n = fbm(x, y * 1.5, 9.0, 61, 3)
+            if u + (n - 0.5) * 0.9 > 1.0:
+                continue
+            heat = (1 - t) ** 2.2 * (1.1 - u * 0.5)
+            key = band(["K1", "K2", "A0", "R0", "W1", "R1"], heat + (n - 0.5) * 0.25, x, y, 0.5)
+            if t > 0.75 and key == "K1":
+                continue
+            cv.set(x, y, key)
 
 
-# Storm clouds: a dark ceiling hanging from the top, banks stacked toward the horizon, thin far banks.
-def clouds(cv):
-    bank(cv, 8, -60, 250, 98, 40, 8, 20, base=1.0, gain=2.6, hang=True, lining=1)
-    bank(cv, 13, 220, 320, 92, 30, 6, 13, base=1.2, gain=3.0, hang=True, lining=2)
-    bank(cv, 14, 440, W + 60, 70, 30, 6, 14, base=1.2, gain=3.0, hang=True, lining=2)
-    bank(cv, 9, -60, 330, 52, 46, 10, 22, base=0.6, gain=2.4, hang=True, lining=1)
-    bank(cv, 10, 300, W + 40, 40, 30, 8, 18, base=0.8, gain=3.0, hang=True, lining=2)
-    bank(cv, 11, -60, W + 60, 18, 24, 8, 18, base=0.2, gain=1.5, hang=True, lining=1)
-    bank(cv, 6, -60, 180, 160, 14, 6, 15, base=1.2, gain=3.0)
-    bank(cv, 7, 470, W + 60, 140, 22, 6, 14, base=1.8, gain=3.5)
-    bank(cv, 4, 60, 290, 180, 10, 4, 10, base=1.6, gain=3.0)
-    bank(cv, 5, 300, W + 60, 184, 8, 4, 10, base=2.0, gain=4.0)
-    bank(cv, 3, -60, W + 60, HORIZON - 3, 4, 2, 5, base=2.0, gain=3.0, lining=1)
+# Crescent moon high on the right, the source of Olympus' pale light.
+def crescent(cv, cx=484, cy=36, r=9):
+    for y in range(cy - r - 1, cy + r + 2):
+        for x in range(cx - r - 1, cx + r + 2):
+            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            d2 = math.hypot(x + 0.5 - cx + 4, y + 0.5 - cy + 3)
+            if d <= r and d2 > r - 1:
+                cv.set(x, y, "O3" if d < r - 1.5 else "U0")
+    light(cv, cx, cy, 40, 40, 1.2, table=COLD_UP, only=STAR_SKY | {"K3"})
 
 
-# Olympus: a pale crag rising from the clouds in the break, crowned with a columned temple.
+# Olympus: a snow-pale peak far above on the right with its temple, caught by the moon, clouds about its foot.
 def olympus(cv):
-    bx = BREAK[0]
-    base_y = 167
-    crag = [(bx - 70, HORIZON), (bx - 52, 186), (bx - 40, 178), (bx - 34, 172), (bx - 30, base_y + 2),
-            (bx + 32, base_y + 2), (bx + 38, 175), (bx + 50, 181), (bx + 62, 188), (bx + 80, HORIZON)]
+    px, py = PEAK
+    crag = [(px - 150, HORIZON), (px - 110, 190), (px - 80, 168), (px - 52, 146), (px - 34, 128), (px - 20, py + 8),
+            (px + 18, py + 8), (px + 30, 124), (px + 46, 136), (W + 10, 150), (W + 10, HORIZON)]
     mp = polys([crag]).load()
-    for y in range(base_y, HORIZON + 1):
-        for x in range(bx - 80, min(W, bx + 82)):
+    for y in range(py, HORIZON + 1):
+        for x in range(px - 152, W):
             if not mp[x, y]:
                 continue
-            ridge = bx - 6 + (y - base_y) * 0.3 + 4 * math.sin(y * 0.5)
+            ridge = px - 4 + (y - py) * 0.55 + 6 * math.sin(y * 0.21)
             lit = x < ridge
-            n = fbm(x, y * 2, 6.0, 31, 2)
-            lvl = (3.6 if lit else 1.6) - (y - base_y) / 14 + (n - 0.5) * 1.6
-            cv.px[y][x] = band(["K6", "O0", "O1", "O2", "O3"], lvl / 4, x, y, 0.4)
-    temple(cv, bx, base_y)
-    bank(cv, 12, bx - 120, bx + 110, HORIZON - 8, 10, 4, 9, base=3.0, gain=2.0, lining=2)
+            n = fbm(x, y * 2, 7.0, 31, 2)
+            lvl = (3.4 if lit else 1.7) - (y - py) / 34 + (n - 0.5) * 1.4
+            cv.px[y][x] = band(SNOW, lvl / 4, x, y, 0.4)
+    temple(cv, px, py + 7)
+    cloud_bank(cv, 12, px - 190, W + 40, 186, 14, 5, 12, NIGHT_RAMP, 3.0, 2.4, False, 2, moon, HORIZON + 1)
+    cloud_bank(cv, 13, px - 120, W + 40, 158, 10, 4, 9, NIGHT_RAMP, 3.6, 2.6, False, 2, moon, HORIZON + 1)
 
 
-# Small Doric temple centred on cx with its stylobate top at base_y.
+# Small temple of pale columns centred on cx with its step at base_y.
 def temple(cv, cx, base_y):
-    half = 30
-    for i, (k_top, k_face) in enumerate((("O3", "O1"), ("O2", "O0"), ("O2", "O0"))):
-        y = base_y - i * 2
-        inset = i * 2
-        for x in range(cx - half - 3 + inset, cx + half + 4 - inset):
-            cv.set(x, y - 1, k_top)
-            cv.set(x, y, k_face)
-    col_top = base_y - 28
-    col_bot = base_y - 5
-    for i in range(8):
-        x = cx - half + 1 + i * 8
-        for y in range(col_top, col_bot + 1):
-            cv.set(x, y, "O3")
-            cv.set(x + 1, y, "O2")
-            cv.set(x + 2, y, "O1")
-            cv.set(x + 3, y, "O0")
-        cv.set(x - 1, col_top, "O2")
-        cv.set(x + 4, col_top, "O0")
-        for y in range(col_top + 1, col_bot + 1):
-            for gx in range(x + 4, x + 8):
-                if i < 7 and cv.get(gx, y) not in ("O3", "O2", "O1", "O0"):
-                    cv.set(gx, y, "V1" if y < col_top + 6 else "U0")
-    ent = col_top - 5
+    half = 12
     for x in range(cx - half - 2, cx + half + 3):
-        cv.set(x, ent, "O3")
-        cv.set(x, ent + 1, "O2")
-        cv.set(x, ent + 2, "O1" if (x - cx) % 4 else "O0")
-        cv.set(x, ent + 3, "O1" if (x - cx) % 4 else "O0")
-        cv.set(x, ent + 4, "O0")
-    peak = ent - 11
-    for y in range(peak, ent):
-        w = (y - peak) * (half + 2) // 11
+        cv.set(x, base_y, "O1")
+        cv.set(x, base_y - 1, "O3")
+    for i in range(6):
+        x = cx - half + i * 5
+        for y in range(base_y - 11, base_y - 1):
+            cv.set(x, y, "O3")
+            cv.set(x + 1, y, "O1")
+    for x in range(cx - half - 2, cx + half + 3):
+        cv.set(x, base_y - 13, "O3")
+        cv.set(x, base_y - 12, "O1")
+    for y in range(base_y - 18, base_y - 13):
+        w = (y - (base_y - 18)) * 3
         for x in range(cx - w, cx + w + 1):
-            k = "O1" if x < cx else "O0"
-            if x <= cx - w + 1 or y == ent - 1:
-                k = "O3"
-            elif x >= cx + w - 1:
-                k = "O2"
-            cv.set(x, y, k)
-    cv.set(cx, peak - 1, "O3")
+            cv.set(x, y, "O3" if x <= cx - w + 1 else ("O1" if x > cx else "O2"))
 
 
-# Glints on the dark sea under the break and a calm gradient from the horizon to the shore.
-def sea(cv):
-    bx = BREAK[0]
-    for y in range(HORIZON, SHORE + 8):
-        t = (y - HORIZON) / (SHORE - HORIZON)
+# Lemnos far below on the left: a dark island on the sea line with the forge's mouth burning in it.
+def lemnos(cv):
+    gx, gy = GLOW
+    for y in range(HORIZON - 2, HORIZON + 14):
+        for x in range(0, 230):
+            if y >= HORIZON:
+                cv.px[y][x] = pick(["R0", "K1", "K0"], (y - HORIZON) / 14 + abs(x - gx) / 260, x, y)
+                if (y - HORIZON) % 2 == 0 and hash01(x // 4, y, 2) < forge(x, gy) * 0.5:
+                    cv.px[y][x] = "R1" if abs(x - gx) > 14 else "F0"
+    island = [(gx - 44, HORIZON + 1), (gx - 30, HORIZON - 6), (gx - 12, HORIZON - 12), (gx - 2, HORIZON - 15),
+              (gx + 10, HORIZON - 10), (gx + 26, HORIZON - 6), (gx + 46, HORIZON + 1)]
+    mp = polys([island]).load()
+    for y in range(HORIZON - 16, HORIZON + 2):
+        for x in range(gx - 46, gx + 48):
+            if mp[x, y]:
+                cv.px[y][x] = "K0" if mp[x, y - 1] else "R0"
+    for dx, dy, k in ((0, -12, "F1"), (1, -12, "F2"), (0, -11, "F0"), (1, -11, "F1"), (-1, -11, "R2"),
+                      (0, -13, "F0"), (2, -11, "R2")):
+        cv.set(gx + dx, HORIZON + dy, k)
+
+
+# Mountain shoulder the road climbs: dark rock from the left foot to the right, its crest warm-rimmed on the left.
+def mountain(cv):
+    top = [(0, 236), (60, 230), (120, 222), (170, 214), (210, 206), (250, 200), (300, 196), (340, 188),
+           (380, 182), (420, 176), (470, 172), (W + 10, 168)]
+    mp = polys([top + [(W + 10, H), (0, H)]]).load()
+    for y in range(160, H):
         for x in range(W):
-            key = pick(["K2", "T0", "D0", "K1"], t, x, y)
-            spread = 60 + (y - HORIZON) * 3
-            g = 1 - abs(x - bx + (y - HORIZON) * 0.8) / spread
-            if g > 0 and (y - HORIZON) % 2 == 1:
-                h = hash01(x // (3 + (y - HORIZON) // 6), y, 5)
-                if h < g * 0.7:
-                    key = "U0" if g > 0.6 and y < HORIZON + 6 else ("V1" if g > 0.4 else "V0")
+            if not mp[x, y]:
+                continue
+            n = fbm(x * 0.8, y * 1.6, 14.0, 57, 3)
+            key = "K2" if n > 0.58 else "K1"
+            if y > ROAD_Y:
+                key = "K1" if (n > 0.6 and bayer(x, y) < 0.6 - (y - ROAD_Y) / 160) else "K0"
+            if not mp[x, y - 1]:
+                key = "W1" if forge(x, y) > 0.2 else "K3"
+            elif not mp[x, y - 2]:
+                key = "K3" if forge(x, y) > 0.15 else "K2"
             cv.px[y][x] = key
+    switchbacks(cv)
+    road(cv)
+
+
+# The road zigzagging up the mountain toward Olympus as a faint pale track.
+def switchbacks(cv):
+    legs = [(330, 252), (470, 226), (372, 212), (486, 190)]
+    pts = [(250, ROAD_Y - 6)] + legs
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = int(max(abs(x1 - x0), abs(y1 - y0)))
+        for i in range(n + 1):
+            x, y = round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n)
+            if cv.get(x, y) in ("K1", "K2") and (x + y) % 3:
+                cv.set(x, y, "K3")
+
+
+# The ledge of road the procession walks on, lit from the left by the forge glow.
+def road(cv):
     for x in range(W):
-        cv.px[HORIZON][x] = band(["K3", "K4", "V0", "V1"], openness(x, HORIZON - 30) * 2.5, x, HORIZON)
-
-
-# Dark rocky headland running into the sea from the right edge, its top caught by the cold light.
-def headland(cv):
-    shapes = [[(W, 197), (500, 196), (490, 199), (476, 201), (462, 206), (450, 212), (436, 216), (424, 220),
-               (414, SHORE + 2), (W, SHORE + 2)],
-              [(398, 214), (401, 209), (405, 208), (408, 212), (410, 216), (396, 216)]]
-    mp = polys(shapes).load()
-    for y in range(HORIZON, SHORE + 3):
-        for x in range(380, W):
-            if not mp[x, y]:
-                continue
-            key = "K1" if bayer(x, y) < 0.5 + (x - 420) / 200 else "K2"
-            if not mp[x, y - 1]:
-                key = "V0" if x < 470 else "K4"
-            elif not mp[x - 1, y]:
+        y0 = ROAD_Y - 6 + int(2 * math.sin(x * 0.03))
+        for y in range(y0, ROAD_Y + 4):
+            t = (y - y0) / (ROAD_Y + 4 - y0)
+            key = "K3" if y == y0 else pick(["K2", "K2", "K1"], t, x, y)
+            if y == y0 and forge(x, y) > 0.1:
+                key = "W1"
+            if hash01(x // 3, y, 41) < 0.06 and y > y0:
                 key = "K3"
             cv.px[y][x] = key
+        cv.px[ROAD_Y + 4][x] = "K0"
 
 
-RIVER = [(330, SHORE - 3), (332, SHORE + 1), (348, 227), (326, 232), (270, 236), (240, 241), (262, 247),
-         (304, 251), (286, 256), (210, 260), (140, 264), (100, 268)]
-FORESHORTEN = 2.6
+# Warm light from the forge thrown on the road around the figures.
+def firelight(cv):
+    light(cv, 150, ROAD_Y - 4, 190, 16, 1.6, only=WARMABLE, y_min=ROAD_Y - 8, y_max=ROAD_Y + 4)
 
 
-# Points every ~1 px along a Catmull-Rom spline through the RIVER control points.
-def river_path():
-    pts = [RIVER[0]] + RIVER + [RIVER[-1]]
-    out = []
-    for i in range(1, len(pts) - 2):
-        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-        n = int(math.hypot(p2[0] - p1[0], p2[1] - p1[1])) + 1
-        for j in range(n):
-            t = j / n
-            out.append(tuple(0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
-                                    + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t ** 3) for k in (0, 1)))
-    return out
-
-
-# River half width (in screen x units) at row y: wider toward the viewer.
-def river_half(y):
-    return 1.0 + max(0.0, (y - SHORE) / 44) ** 1.3 * 12.0
-
-
-# Paint the river of fire: per pixel, foreshortened distance to the path against its half width,
-# molten core, dark crust banks and a warm glow on the land around it.
-def river(cv):
-    path = river_path()
-    xs = [p[0] for p in path]
-    ys = [p[1] for p in path]
-    for y in range(int(min(ys)) - 6, int(max(ys)) + 8):
-        near = [p for p in path if abs(p[1] - y) < 8]
-        if not near:
-            continue
-        for x in range(max(0, int(min(xs)) - 20), min(W, int(max(xs)) + 20)):
-            best = None
-            for px, py in near:
-                d = math.hypot(x - px, (y - py) * FORESHORTEN)
-                if best is None or d < best[0]:
-                    best = (d, py)
-            d, py = best
-            half = river_half(py)
-            glow_w = half + 5 + half * 1.2
-            if d > glow_w:
-                continue
-            if d > half:
-                f = 1 - (d - half) / (glow_w - half)
-                if f > bayer(x, y) and y >= SHORE:
-                    cv.px[y][x] = lift(cv.px[y][x], 1 + (f > 0.6))
-                continue
-            u = d / half
-            wv = math.sin(x * 0.35 + y * 0.8) + math.sin(y * 0.31 - x * 0.17)
-            heat = (1 - u * u) * 1.05 + 0.1 * wv
-            key = band(["R0", "R1", "R2", "F0", "F1", "F2", "F3"], heat, x, y, 0.6)
-            if u > 0.84 and half > 2.5:
-                key = "R0"
-            cv.px[y][x] = key
-
-
-# Dark plain from the shore down with faint strata, and the river of fire winding through it to the sea.
-def land(cv):
-    for y in range(SHORE, H):
-        for x in range(W):
-            wob = 2 * math.sin(x * 0.045) + 1.5 * math.sin(x * 0.13 + 1)
-            if y < SHORE + wob:
-                continue
-            t = (y - SHORE) / (H - SHORE)
-            n = fbm(x * 0.5, y * 3, 20.0, 41, 3)
-            key = "K2" if t < 0.12 else "K1"
-            if n > 0.6 - t * 0.2 and y < CALM_TOP:
-                key = "K2" if t > 0.12 else "K3"
-            if y >= CALM_TOP:
-                key = "K1" if (n > 0.58 and y < CALM_TOP + 40) else ("K1" if bayer(x, y) < 0.5 - t else "K0")
-            cv.px[y][x] = key
-    river(cv)
-    mx = RIVER[0][0]
-    light(cv, mx, SHORE - 2, 34, 8, 1.6, y_max=SHORE + 2)
-    for y in range(SHORE - 6, SHORE):
-        for x in range(int(mx) - 14, int(mx) + 15):
-            if (y % 2 == 0) and hash01(x // 2, y, 9) < 0.5 - abs(x - mx) / 30:
-                cv.set(x, y, "F0" if abs(x - mx) < 6 else "R2")
-
-
-# Foreground cliff silhouette in the lower left with a flame-lit top edge; returns its mask.
-def cliff(cv):
-    fx, fy = FOOT
-    pts = [(0, 212), (18, 210), (34, 216), (52, 222), (fx - 14, fy - 1), (fx + 12, fy), (fx + 22, fy + 3),
-           (fx + 28, fy + 12), (fx + 34, fy + 26), (fx + 36, 284), (fx + 44, 304), (fx + 46, 330),
-           (fx + 52, H), (0, H)]
-    mp = polys([pts]).load()
-    for y in range(200, H):
-        for x in range(0, fx + 60):
-            if not mp[x, y]:
-                continue
-            n = fbm(x * 2.0, y * 0.35, 8.0, 77, 3)
-            key = "K1" if n > 0.56 and y < 300 and bayer(x, y) < 1.2 - (y - 230) / 70 else "K0"
-            if not mp[x, y - 1]:
-                key = "K3"
-            elif not mp[x, y - 2] or not mp[x + 1, y]:
-                key = "K2" if y < 300 else "K1"
-            cv.px[y][x] = key
-
-
-HERO = [
-    "..........0YY0..",
-    ".........0sss0..",
-    ".........0sSS0..",
-    ".........0nBb0..",
-    "....0000.0sSS0..",
-    "...011110.0sS0..",
-    "..01121110.0sS0.",
-    "..01211110.0SS0.",
-    "..01111110.0sS0.",
-    "..00111100.0sS0.",
-    "...0S11S0..0sS0.",
-    "....0SS0..0sS0..",
-    "..00eEEe000sS0..",
-    ".0SeEEEeeeeeS0..",
-    ".0sSeEEeeeeRR0..",
-    ".0sSeEEeeeeR0...",
-    ".0sS0eEeeeR0....",
-    ".0SS0eeeeRR0....",
-    ".0bB0nnnnBBb0...",
-    ".0sS0eEeeeRr0...",
-    "..00eEEeeeRRr0..",
-    "..0eEEeeeeRRRr0.",
-    "..0rRRRRRRRRrr0.",
-    "...00sS00sS00...",
-    "....0sS00sS0....",
-    "....0nB00nB0....",
-    "....0nB00nB0....",
-    "....0nB00Bb0....",
-    "....0BB00Bb0....",
-    "....0bb00bb0....",
-    "....0000.0000...",
-]
-
-HERO_KEYS = {
-    "0": "K0", "1": "K1", "2": "K3", "s": "SK", "S": "W3", "e": "R2", "E": "R3", "R": "R1", "r": "R0",
-    "n": "B2", "B": "B1", "b": "B0", "Y": "F2",
-}
-
-FLAME = [
-    "....0....",
-    "...030...",
-    "...0430..",
-    "..03430..",
-    ".034430.0",
-    ".0345430.",
-    "03455430.",
-    "03455543.",
-    "03455540.",
-    ".034430..",
-    "..0000...",
-]
-
-FLAME_KEYS = {"0": "R2", "3": "F0", "4": "F1", "5": "F2", "6": "F3"}
-WARMABLE = {"K0", "K1", "K2", "K3", "K4", "R0", "W1", "W2"}
-RIM_KEYS = {"s": "F2", "S": "SK", "e": "R3", "E": "F0", "n": "F2", "B": "B2", "1": "K3"}
-
-
-# The hero seen from behind on the cliff edge, flame raised in his right hand, with its glow.
-def hero(cv):
-    fx, fy = FOOT
-    x0, y0 = fx - 8, fy - len(HERO)
-    light(cv, x0 + 12, y0 - 4, 44, 30, 2.4, only=WARMABLE)
-    stamp(cv, HERO, HERO_KEYS, x0, y0)
-    stamp(cv, FLAME, FLAME_KEYS, x0 + 8, y0 - 10)
-    for j, row in enumerate(HERO):
-        for i, c in enumerate(row):
-            if c in RIM_KEYS and j < 22 and row[i + 1:i + 2] in ("0", ".", ""):
-                cv.set(x0 + i, y0 + j, RIM_KEYS[c])
-
-
-# The title screen: hero on the cliff, river of fire to a dark sea, Olympus in the storm break, lettering.
+# The title screen: the Return of Hephaestus, riding up the mountain road at night toward far Olympus.
 def title():
-    cv = Canvas(W, H, "K1")
-    backdrop(cv)
-    clouds(cv)
+    cv = Canvas(W, H, "K0")
+    sky(cv)
+    crescent(cv)
+    smoke(cv)
     olympus(cv)
-    sea(cv)
-    headland(cv)
-    land(cv)
-    cliff(cv)
-    hero(cv)
-    w1, w2 = line_width("HELL OR"), line_width("HIGHWATER")
-    x1, x2 = (W - w1) // 2, (W - w2) // 2
-    letter_line(cv, "HELL OR", x1, LINE1_Y)
-    letter_line(cv, "HIGHWATER", x2, LINE2_Y)
-    ry = LINE1_Y + CAP // 2
-    rule(cv, x2, x1 - 14, ry, 1)
-    rule(cv, x1 + w1 + 16, x2 + w2 + 2, ry, -1)
+    lemnos(cv)
+    mountain(cv)
+    firelight(cv)
+    satyr().draw(cv, SATYR_X, ROAD_Y - 99)
+    rider().draw(cv, RIDER_X, ROAD_Y - 99)
+    dionysus().draw(cv, DIONYSUS_X, ROAD_Y - 99)
+    for text, y in (("THE RISE OF", LINE1_Y), ("HEPHAESTUS", LINE2_Y)):
+        letter_line(cv, text, (W - line_width(text)) // 2, y)
     return cv

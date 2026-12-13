@@ -221,21 +221,21 @@ TWIN = [
     "..............",
 ]
 
-ARROW = [
-    ".........CCCCC",
-    "..........CCCC",
-    "..........oCCC",
-    ".........oOoCC",
-    "........oOcoOC",
-    ".......oOcOo..",
-    "......oOcOo...",
-    ".....oocoo....",
-    "....c.oo......",
-    "...c..........",
-    "..c...........",
-    "wwc...........",
-    "wcww..........",
-    ".ww...........",
+PIERCE = [
+    "..........oOO.",
+    ".........oOwOo",
+    "...CCC..oOwOo.",
+    "..CkkkCoOwOo..",
+    ".Ck...oOwOo...",
+    ".Ck..oOwOoC...",
+    ".Ck.oOwOo.kC..",
+    "..CoOwOo..kC..",
+    "..oOwOo..kC...",
+    ".oOOoCkkkC....",
+    ".oOo..CCC.....",
+    "oOo...........",
+    "oo............",
+    "..............",
 ]
 
 AEGIS = [
@@ -306,21 +306,21 @@ HAND = [
     ".....OOOOO....",
 ]
 
-SWORD = [
-    "...........CCC",
-    "..........CCkC",
-    ".........CCkC.",
-    "........CCkC..",
-    ".......CCkC...",
-    "......CCkC....",
-    "..o..CCkC.....",
-    "..ooCCkC......",
-    "...ooCC.......",
-    "...RRoo.......",
-    "..RRR.oo......",
-    ".RRR..........",
-    "oRR...........",
-    "oo............",
+MAUL = [
+    "........C.....",
+    ".......CCC....",
+    "......CCkCC...",
+    ".....CCkCCCC..",
+    "....CCkCCCCCC.",
+    ".....kCCCCCCCC",
+    "......CCCCCkC.",
+    ".....bcCCCkC..",
+    "....bcb.CkC...",
+    "...bcb...C....",
+    "..bcb.........",
+    ".bcb..........",
+    "bcb...........",
+    "bb............",
 ]
 
 BOREAS = [
@@ -340,20 +340,20 @@ BOREAS = [
     "....ccccc.....",
 ]
 
-FORGE = [
-    "..CCCCCC......",
-    "..CkCCkC......",
-    "..CCCCCC...oo.",
-    "....bb....oOOo",
-    "....bb...e.oo.",
-    ".....bb.e.e...",
-    "......bbe.e...",
-    ".......ebb....",
-    "......e.ebb...",
-    ".....e.e..bb..",
-    "....e.e....bb.",
-    "...e.e......bb",
-    "..e.e.........",
+BELLOWS = [
+    "..............",
+    "cc............",
+    ".cbcc.........",
+    "..bcccccc.....",
+    "..bbbbbbbcc...",
+    "...RkRkRkbbcC.",
+    "...RkRkRkRkCCC",
+    "...RkRkRkRkCCO",
+    "...RkRkRkbbcC.",
+    "..bbbbbbbcc...",
+    "..bcccccc.....",
+    ".cbcc.........",
+    "cc............",
     "..............",
 ]
 
@@ -389,14 +389,14 @@ ITEMS = [
     (TRINKET, None),
     (EYE, None),
     (TWIN, None),
-    (ARROW, None),
+    (PIERCE, None),
     (AEGIS, None),
     (ICHOR, None),
     (WINGS, None),
     (HAND, None),
-    (SWORD, None),
+    (MAUL, None),
     (BOREAS, None),
-    (FORGE, None),
+    (BELLOWS, None),
     (STYX, None),
 ]
 

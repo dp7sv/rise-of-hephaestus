@@ -41,6 +41,9 @@ ROCK_KEYS = {
     "olympus": ("W1", "W0", "W1"),
 }
 ROCK_HATCH = ["..X", ".X.", "X.."]
+BASALT = ("R0", "C0", "K1")
+CRACK = [(14, 12), (16, 16), (14, 19), (17, 23), (16, 26), (19, 29)]
+CRACK_BRANCH = [(16, 16), (20, 18), (22, 17)]
 
 
 # Union mask of discs and a rectangle as a K0 image.
@@ -137,9 +140,9 @@ def trunk():
     return kit.checked([img], "prop.trunk")
 
 
-# One boulder in an area's colours: flat fill, a light top facet, a shade facet and hard facet lines.
-def rock(area):
-    fill, top, shade = ROCK_KEYS[area]
+# One boulder in the given fill, top and shade colours: flat fill, a light top facet, a shade facet and hard facet lines.
+def rock(keys):
+    fill, top, shade = keys
     img = canvas(ROCK_W, ROCK_H)
     poly(img, ROCK_OUTLINE, fill)
     side = canvas(ROCK_W, ROCK_H)
@@ -154,8 +157,19 @@ def rock(area):
     return img
 
 
-# The four boulders in area order.
+# Etna: a basalt boulder split by a thin glowing crack, molten gold with a bright core.
+def basalt():
+    img = rock(BASALT)
+    for pts in (CRACK, CRACK_BRANCH):
+        line(img, [(x + 1, y) for x, y in pts], "F0")
+        line(img, pts, "F1")
+    return img
+
+
+# The boulders in the game's area order (Sea, Lemnos, Etna, Road, Olympus).
 def rocks():
-    return kit.checked([rock(a) for a in kit.AREAS], "prop.rock")
+    keys = ROCK_KEYS
+    return kit.checked([rock(keys["ocean"]), rock(keys["hades"]), basalt(), rock(keys["forest"]),
+                        rock(keys["olympus"])], "prop.rock")
 
 

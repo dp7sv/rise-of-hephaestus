@@ -1,267 +1,340 @@
-from .hero_kit import Part
+from .hero_kit import FAR, LAME, hp
 
 HEAD = """
-...12222211..
-.112333333221
-1233333333221
-1233333322221
-12333222222s.
-123322221sss.
-1232222swwss.
-1222Wsss0sss.
-.122WSssssssS
-..12SSsssssS.
-...SSSsssSS..
-.....SSSSS...
-"""
-
-TORSO = """
-....sSW....
-..eEsSWeR..
-.eEEEseeeR.
-.eEEEEeeeRR
-.eEEEeeeeRR
-.eEEEeeeeRR
-.eEEeeeeeRR
-.nyynnnnBBb
-.eEEeeeeRRR
-eEEeEeeRRRr
-eEeEeeReRRr
-rRRRRRRRRrr
-"""
-
-ARM_HANG = """
-.EE.
-eEEe
-eEee
-.Ree
-.sSW
-.sSW
-.ynb
-.nBb
-.sSW
-.sSS
-..SW
-"""
-
-ARM_FWD = """
-.EE...
-eEEe..
-eEee..
-.ReeS.
-..sSW.
-..sSSW
-...ynb
-...nBb
-....sSW
-....sSS
-.....SW
-"""
-
-ARM_BACK = """
-...EE.
-..eEEe
-..eEee
-.sReR.
-.sSW..
-sSW...
-ynb...
-nBb...
-sSW...
-sSS...
-SW....
-"""
-
-LEG_STAND = """
-sSW..
-sSW..
-sSW..
-sSW..
-sSW..
-sSW..
-ynb..
-nBb..
-nBb..
-nBb..
-BBb..
-bSb..
-nBBbb
-"""
-
-LEG_FWD = """
-sSW.....
-sSW.....
-.sSW....
-.sSW....
-..sSW...
-..sSW...
-..ynb...
-...nBb..
-...nBb..
-...nBb..
-....BBb.
-....bSb.
-....nBBb
-"""
-
-LEG_BACK = """
-....sSW.
-....sSW.
-...sSW..
-...sSW..
-..sSW...
-..sSW...
-.ynb....
-.nBb....
-.nBb....
-nBb.....
-BBb.....
-bSb.....
-nBbb....
-"""
-
-LEG_LIFT = """
-sSW....
-sSSW...
-.sSSW..
-..sSSW.
-...sSW.
-...ynb.
-..nBb..
-.nBb...
-nBb....
-bSb....
-nBBb...
-"""
-
-SHEATH = """
-.....Bn
-...ca..
-.ca....
-"""
-
-HILT = """
-.yn
-nB.
-"""
-
-HEAD_XY = (18, 6)
-TORSO_XY = (19, 18)
-ARM_XY = (22, 19)
-LEG_XY = (21, 26)
-FAR_DX = -1
-DARKER = {"SK": "W3", "W3": "W2", "W2": "W1", "W1": "K2", "F2": "B2", "B2": "B1", "B1": "B0", "B0": "K1",
-          "R3": "R2", "R2": "R1", "R1": "R0"}
-
-
-# Near leg part for pose name (stand, fwd, back, lift), placed relative to the hip.
-def leg(pose, far=False):
-    grids = {"stand": (LEG_STAND, 0, 0), "fwd": (LEG_FWD, 0, 0), "back": (LEG_BACK, -4, 0),
-             "lift": (LEG_LIFT, -1, 0)}
-    rows, dx, dy = grids[pose]
-    p = Part(rows, LEG_XY[0] + dx + (FAR_DX if far else 0), LEG_XY[1] + dy, group="legs")
-    return p.recolor(DARKER) if far else p
-
-
-# Arm part for pose name (hang, fwd, back); far arms are darker and sit one pixel back.
-def arm(pose, far=False):
-    grids = {"hang": (ARM_HANG, 0), "fwd": (ARM_FWD, 0), "back": (ARM_BACK, -2)}
-    rows, dx = grids[pose]
-    p = Part(rows, ARM_XY[0] + dx + (FAR_DX if far else 0), ARM_XY[1])
-    return p.recolor(DARKER) if far else p
-
-
-# Side walk/idle frame from leg poses, arm poses and a body offset dy.
-def pose(near_leg="stand", far_leg="stand", near_arm="hang", far_arm="hang", dy=0, breath=0):
-    b = dy + breath
-    return [arm(far_arm, True).at(0, b), leg(far_leg, True), leg(near_leg),
-            Part(SHEATH, 20, 25 + b, sep=False), Part(TORSO, *TORSO_XY).at(0, b),
-            Part(HILT, 28, 23 + b),
-            Part(HEAD, *HEAD_XY).at(0, b), arm(near_arm).at(0, b)]
-
-ARM_DRAWN = """
-.......EE.
-......eEEe
-.....eEee.
-....sReR..
-...sSW....
-..sSW.....
-.ynb......
-.nBb......
-sSW.......
-sSSW......
-.SW.......
-"""
-
-ARM_THRUST = """
-.EE.............
-eEEeSsssynBsss..
-eEeeSSSSnBBSSSs.
-.Ree.WWWbbbSWW..
-"""
-
-ARM_UP = """
-sS.......
-sSW......
-.nBb.....
-.nBb.....
-..sSW....
-..sSW....
-...sSW...
-...sSW...
-....sSW..
-....sSW..
-.....eEE.
-.....eEEe
-......eEe
-......Ree
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRRrr
+.2SSSSSSsss..
+.2SWwSSss0s..
+.2SWWS3sssssS
+..2SS32222Ss.
+..322222221..
+...32222221..
+....3222221..
+.....3221....
 """
 
 HEAD_BOW = """
-...12222211..
-.112333333221
-1233333333321
-1233333333321
-1233333322221
-1233322222221
-123322221sss.
-1222Wsssssss.
-.122WSssssss.
-..12SSswwsss.
-...SSSssssssS
-.....SSSSSS..
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRRr.
+.32WSSSSSSs..
+.32WSSSSsws..
+.3WwWSSSssss.
+.32WSS2222s..
+..322222221..
+...3222222...
+....32222....
 """
 
-LEG_KNEEL_NEAR = """
-sSW.......
-sSSssSSW..
-.sSSSSSWnb
-.......nBb
-.......nBb
-.......BBb
-.......bSb
-.......nBBb
+TORSO = """
+...sSSSSs....
+..ssSSSSShUu.
+.hUUSSSShUUUu
+hUUUUSShUUUUu
+hUUUUUhUUUUUu
+hUUUUUUUUUUUu
+hUUUUUUUUUUuu
+hUUUUUUUUUuuu
+hUUUUUUUUUuut
+rReEEEEeeeeRr
+hUUUUUUUUuuut
+hUUUuUUUUuuut
+hUUuUUUUUuutt
+eEEeeeeeeeRRr
 """
 
-LEG_KNEEL_FAR = """
-.......sSW
-.......sSW
+ARM_CARRY = """
+.sSS...
+ssSSW..
+sSSSW..
+.sSSW..
+.sSSW..
+.sSSWsS
+..SSsSW
+...WWw.
+"""
+
+FIST = """
+sSW
+SSW
+WWw
+"""
+
+ARM_HANG = """
+.UU.
+sSSW
+sSSW
+sSSW
+sSSW
+.sSW
+.sSW
+.sSW
+.SSW
+.SWw
+"""
+
+ARM_FWD = """
+.UU...
+sSSW..
+sSSW..
+.sSSW.
+.sSSW.
+..sSSW
+..sSSW
+..SSSW
+...SWw
+"""
+
+ARM_BACK = """
+...UU.
+..sSSW
+..sSSW
+.sSSW.
+.sSSW.
+sSSW..
+sSSW..
+SSSW..
+SWw...
+"""
+
+LEG_STAND = """
+sSSW.
+sSSW.
+.sSW.
+.sSW.
+.sSWw
+.sSW.
+.sSW.
+.sSSWW
+.cdddc
+"""
+
+LEG_FWD = """
+sSSW.....
+.sSSW....
+..sSW....
+..sSSW...
+...sSWw..
+...sSW...
+....sSW..
+....sSSWW
+....cdddc
+"""
+
+LEG_BACK = """
+....sSSW
+...sSSW.
+...sSW..
+..sSWw..
+..sSW...
+.sSW....
+.sSW....
+sSWW....
+cddc....
+"""
+
+LEG_LIFT = """
+sSSW...
+.sSSSW.
+..sSSSW
+....sSW
+....sSW
+....sSW
+...sSSWW
+...cdddc
+"""
+
+LAME_STAND = """
+sSSW.
+sSSW.
+sSSW.
+.sSWw
+.sSW.
+.sSW.
+.sSW.
+.SSWw
+cddc.
+"""
+
+LAME_FWD = """
+sSSW...
+.sSSW..
+.sSSW..
+..sSW..
+..sSWw.
+..sSW..
+..sSW..
+..SSWw.
+.cddc..
+"""
+
+LAME_BACK = """
+..sSSW
+..sSSW
+.sSSW.
+.sSW..
+.sSW..
+sSW...
+sSW...
+SSWw..
+cddc..
+"""
+
+LAME_DRAG = """
+.sSSW.
+.sSSW.
+..sSW.
+..sSWw
+..sSW.
+.sSW..
+.sSW..
+sSWw..
+cddc..
+"""
+
+ARM_WIND = """
+.....UU
+....UUU
+...sSS.
+..sSS..
+.sSS...
+sSS....
+sSSW...
+.WW....
+"""
+
+ARM_THRUST = """
+.UUsSSSSSSSsSs.
+UUUSSSSSSSSSSSs
+.UWWWWWWWWSSSW.
+...........WW..
+"""
+
+ARM_REACH_BACK = """
+....ssS.
+...sssSW
+..sSSSW.
+.sSSSW..
+sSSSW...
+.WWW....
+"""
+
+ARM_STRIKE = """
+.ssS...........
+sssSSW.........
+sSSSSSSsSSSs...
+.WSSSSSSSSSSSW.
+...WWWWWWWWWW..
+"""
+
+SEAT_LEG = """
+sSSSSSSW..
+.WSSSSSSW.
 ......sSW.
-.bBBBBnBb.
-bBBBBBBBb.
+......sSW.
+......sSW.
+......sSSWW
+......cdddc
 """
 
-HEAD_DEAD = """
-...12222211..
-.112333333221
-1233333333221
-1233333322221
-12333222222s.
-123322221sss.
-1232222sswws.
-1222WsssWwss.
-.122WSssssssS
-..12SSsssssS.
-...SSSsssSS..
-.....SSSSS...
+SEAT = """
+BnnnnnnnnnnnnnB
+bBBBBBBBBBBBBBb
+.bb.........bb.
 """
+
+BACKREST = """
+nB
+nB
+nB
+nB
+nB
+nB
+nB
+nB
+nB
+nB
+nB
+bb
+"""
+
+KNEEL_REAR = """
+...sSSW
+...sSSW
+...sSSW
+cdSSSSSW
+cdWWWWWw
+"""
+
+KNEEL_FRONT = """
+sSSSSSSSW.
+.WSSSSSSSW
+.......sSW
+.......sSW
+.......sSW
+.......sSSW
+.......cddc
+"""
+
+ARM_KNEEL = """
+.ssS.............
+sssSSW...........
+sSSSSSSsSs.......
+.WWSSSSSSSSSsSs..
+....WWWWWWSSSSSSW
+..........WWWWWW.
+"""
+
+SEAT_XY = (14, 28)
+BACKREST_XY = (13, 16)
+SEAT_LEG_XY = (22, 28)
+WHEEL_XY = (18, 28)
+SEAT_DY = -1
+KNEEL_DY = 5
+KNEEL_REAR_XY = (15, 34)
+KNEEL_FRONT_XY = (25, 31)
+KNEEL_GRIP = (40, 26)
+ARM_KNEEL_XY = (20, 22)
+ARM_WIND_XY = (13, 18)
+ARM_THRUST_XY = (22, 18)
+ARM_REACH_BACK_XY = (15, 17)
+ARM_STRIKE_XY = (19, 18)
+CAST_SPARK = (40, 19)
+BACK_GRIP = (15, 22)
+STRIKE_GRIP = (34, 21)
+HEAD_XY = (18, 5)
+TORSO_XY = (17, 17)
+ARM_CARRY_XY = (20, 17)
+FIST_XY = (26, 21)
+HAMMER_GRIP = (27, 22)
+ARM_FAR_XY = (19, 18)
+HIP = (20, 30)
+NEAR_DX = 2
+LEGS = {"stand": (LEG_STAND, 0), "fwd": (LEG_FWD, 0), "back": (LEG_BACK, -4), "lift": (LEG_LIFT, 0)}
+LAMES = {"stand": (LAME_STAND, 0), "fwd": (LAME_FWD, 0), "back": (LAME_BACK, -2), "drag": (LAME_DRAG, -1)}
+ARMS = {"hang": (ARM_HANG, 0), "fwd": (ARM_FWD, 0), "back": (ARM_BACK, -2)}
+
+
+# Near (good) leg in a pose, hip-relative, bottom on the ground line.
+def leg(pose):
+    rows, dx = LEGS[pose]
+    p = hp(rows, HIP[0] + NEAR_DX + dx, 0, group="legs")
+    return p.at(0, 39 - len(p.grid) - (1 if pose == "lift" else 0))
+
+
+# Far (lame) leg in a pose: darker, foot shorter.
+def lame(pose):
+    rows, dx = LAMES[pose]
+    p = hp(rows, HIP[0] + dx, 0, group="legs", sep=False).recolor(LAME).recolor(FAR)
+    return p.at(0, 39 - len(p.grid))
+
+
+# Far (free) arm in a pose, darker.
+def far_arm(pose, dy=0):
+    rows, dx = ARMS[pose]
+    return hp(rows, ARM_FAR_XY[0] + dx, ARM_FAR_XY[1] + dy).recolor(FAR)

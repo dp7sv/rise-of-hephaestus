@@ -1,33 +1,34 @@
 from hhart.atlas import Sheet
 
-from . import enemies_a_ker as ker
-from . import enemies_a_shade as shade
+from . import enemies_a_automaton as automaton
+from . import enemies_a_gadfly as gadfly
 from . import enemies_a_spartos as spartos
+from . import enemies_a_wisp as wisp
 from .enemies_a_kit import check
-from .style import dark_glaze
 
 FLOAT_FPS = 6
 SWOOP_FPS = 8
-KER_FLY_FPS = 10
-KER_LUNGE_FPS = 8
-SPARTOS_WALK_FPS = 8
-BODY = "C0"
+FLY_FPS = 10
+LUNGE_FPS = 8
+WALK_FPS = 8
 
 
-# Shade, Ker and Spartos sprites onto the enemies_a sheet.
+# Wisp, Gadfly, Spartos and Automaton sprites onto the enemies_a sheet.
 def build(out_dir):
     sheet = Sheet()
     sprites = [
-        ("shade.float", shade.float_frames(), shade.ANCHOR, FLOAT_FPS),
-        ("shade.swoop", shade.swoop_frames(), shade.ANCHOR, SWOOP_FPS),
-        ("shade.forest.float", shade.forest_float_frames(), shade.ANCHOR, FLOAT_FPS),
-        ("shade.forest.swoop", shade.forest_swoop_frames(), shade.ANCHOR, SWOOP_FPS),
-        ("ker.fly", [dark_glaze(f, BODY) for f in ker.fly_frames()], ker.ANCHOR, KER_FLY_FPS),
-        ("ker.lunge", [dark_glaze(f, BODY) for f in ker.lunge_frames()], ker.ANCHOR, KER_LUNGE_FPS),
+        ("wisp.float", wisp.float_frames(), wisp.ANCHOR, FLOAT_FPS),
+        ("wisp.swoop", wisp.swoop_frames(), wisp.ANCHOR, SWOOP_FPS),
+        ("gadfly.fly", gadfly.fly_frames(), gadfly.ANCHOR, FLY_FPS),
+        ("gadfly.lunge", gadfly.lunge_frames(), gadfly.ANCHOR, LUNGE_FPS),
         ("spartos.pile", spartos.pile_frames(), spartos.PILE_ANCHOR, 0),
         ("spartos.rise", spartos.rise_frames(), spartos.ANCHOR, 0),
-        ("spartos.walk", spartos.walk_frames(), spartos.ANCHOR, SPARTOS_WALK_FPS),
+        ("spartos.walk", spartos.walk_frames(), spartos.ANCHOR, WALK_FPS),
         ("spartos.lunge", spartos.lunge_frames(), spartos.ANCHOR, 0),
+        ("automaton.pile", automaton.pile_frames(), automaton.PILE_ANCHOR, 0),
+        ("automaton.rise", automaton.rise_frames(), automaton.ANCHOR, 0),
+        ("automaton.walk", automaton.walk_frames(), automaton.ANCHOR, WALK_FPS),
+        ("automaton.lunge", automaton.lunge_frames(), automaton.ANCHOR, 0),
     ]
     for name, frames, anchor, fps in sprites:
         check(name, frames)

@@ -6,13 +6,9 @@ from .props_kit import Cv, Layers
 STATUE_W, STATUE_H = 48, 80
 STATUE_BASE = 75
 
-STONE_HADES = ["K2", "K3", "K4", "K5", "K6", "K7"]
-STONE_OCEAN = ["T0", "T1", "T2", "T3", "K6"]
 STONE_FOREST = ["K2", "K3", "K4", "K5", "K6", "K7"]
-MARBLE = ["O0", "O1", "O2", "O3"]
 
 PLINTH = {
-    "hades": {"hi": "K6", "top": "K5", "face": "K4", "lo": "K3", "line": "K1"},
     "ocean": {"hi": "T3", "top": "T2", "face": "T2", "lo": "T1", "line": "T0"},
     "forest": {"hi": "K6", "top": "K5", "face": "K4", "lo": "K3", "line": "K2"},
     "olympus": {"hi": "O3", "top": "O2", "face": "O1", "lo": "O0", "line": "K5"},
@@ -72,136 +68,6 @@ def figure(lay, rows, ox, oy, parts, jitter=0.05, fold=1):
     return masks
 
 
-FURY = [
-    "...............fxf....",
-    "..............fxXxf...",
-    "..............xXYXx...",
-    "......s..s....fxXxf...",
-    ".....ss.ss.....fxf....",
-    ".....rrrrrr.....t.....",
-    "....rrrhhhhrr..aaa....",
-    "...srRhhhhhhRrsaAa....",
-    "....rrHeHHeHrr.aaa....",
-    "....rrhhhhhhrr..aa....",
-    "...rrRhhHhhhRr..aa....",
-    "...rr.hhhhhh.r.aa.....",
-    "...rr..hHHh..rraa.....",
-    "..sr....hh...rraa.....",
-    "..s....bhhb...aa......",
-    "....aabbbbbbbaaa......",
-    "...aabvbbbbbbba.......",
-    "...aabvbBbvBbbb.......",
-    "...aAbbvBbvBbbb.......",
-    "...aabbvBbvBbbb.......",
-    "...aAbbbbBBbbbb.......",
-    "...aa.bbbbbbbb........",
-    "...aa.bvbbbbbb........",
-    "...aa.bbbbbbbb........",
-    "...aa..BBBBBBB........",
-    "...aA..bbbbbbb........",
-    "...aa.bbbbbbbbb.......",
-    "..aaa.bvBbbvBbb.......",
-    "..aAa.bvBbbvBbbb......",
-    "..aaa.bvBbbvBbbb......",
-    "..qq.bbvBbbbvBbb......",
-    "..q..bbvBbbbvBbbb.....",
-    "..q..bvBbbbbvBbbb.....",
-    ".q..bbvBbbbbvBbbb.....",
-    ".q..bbvBbbbbbvBbbb....",
-    ".q..bvBbbbbbbvBbbb....",
-    ".q..bvBbbbbbbvBbbb....",
-    "..q.bvBbbbbbbvBbbb....",
-    "..qbbvBbbbbbbvBbbbb...",
-    "..qbvBbbbbbbbbvBbbb...",
-    "...bvBbbbbbbbbvBbbb...",
-    "..bbvBbbbbbbbbvBbbb...",
-    "..bvBbbbbbbbbbvBbbbb..",
-    "..bvBbbbbbbvBbbvBbbb..",
-    "..bvBbbbbbbvBbbvBbbb..",
-    ".bbvBbbbbbbvBbbvBbbb..",
-    ".bvBbbbbbbbvBbbbvBbbb.",
-    ".bvBbbbbbbbvBbbbvBbbb.",
-    ".bvBbbbbbbbvBbbbvBbbb.",
-    ".vBbbbbbbbbvBbbbbvBbb.",
-    "bvBbbbbbbbbvBbbbbvBbbb",
-    "bvBbbbbbbbbvBbbbbvBbbb",
-    ".bbbbbbbbbbbbbbbbbbbb.",
-]
-FURY_X = 13
-FURY_KEYS = {"x": "R2", "X": "F0", "Y": "F2", "e": "F1", "q": "K1"}
-
-
-# Bat-wing layers (membrane, bones) for the left wing; mirror=True gives the right wing.
-def bat_wing(w, h, shoulder, wrist, tips, mirror=False):
-    import math
-    from PIL import Image, ImageDraw
-    fx = (lambda x: w - 1 - x) if mirror else (lambda x: x)
-    S = (fx(shoulder[0]), shoulder[1])
-    Wr = (fx(wrist[0]), wrist[1])
-    T = [(fx(x), y) for x, y in tips]
-    img = Image.new("L", (w, h), 0)
-    dr = ImageDraw.Draw(img)
-    body_pt = (S[0], S[1] + 14)
-    dr.polygon([S, Wr] + T + [body_pt], fill=255)
-    pairs = list(zip(T, T[1:] + [body_pt]))
-    for (ax, ay), (bx, by) in pairs:
-        mx, my = (ax + bx) / 2, (ay + by) / 2
-        dx, dy = mx - Wr[0], my - Wr[1]
-        n = math.hypot(dx, dy) or 1
-        seg = math.hypot(bx - ax, by - ay)
-        r = seg * 0.5
-        cx, cy = mx + dx / n * (r * 0.45), my + dy / n * (r * 0.45)
-        dr.ellipse((cx - r, cy - r, cx + r, cy + r), fill=0)
-    m = [[img.getpixel((x, y)) > 0 for x in range(w)] for y in range(h)]
-    bones = [(S, Wr, 2)] + [(Wr, t, 1) for t in T]
-    bone_px = {}
-    for (ax, ay), (bx, by), th in bones:
-        n = int(max(abs(bx - ax), abs(by - ay)))
-        for i in range(n + 1):
-            t = i / max(n, 1)
-            x, y = round(ax + (bx - ax) * t), round(ay + (by - ay) * t)
-            for k in range(th):
-                bone_px[(x, y + k)] = ("K7" if th > 1 else "K6") if k == 0 else "K5"
-    memb = {}
-    for y in range(h):
-        for x in range(w):
-            if not m[y][x]:
-                continue
-            d = min(math.hypot(x - bx, y - by) for bx, by in bone_px)
-            k = "K4" if d < 2.1 else "K3"
-            memb[(x, y)] = k
-    for (x, y), k in bone_px.items():
-        if (x, y + 1) in memb and (x, y + 1) not in bone_px:
-            memb[(x, y + 1)] = "K2"
-    bones_d = {p: k for p, k in bone_px.items() if 0 <= p[0] < w and 0 <= p[1] < h and m[p[1]][p[0]]}
-    return memb, bones_d
-
-
-# prop.statue frame 0: a bat-winged Fury holding a torch aloft, dark violet stone with ember cracks.
-def statue_hades():
-    lay = Layers(STATUE_W, STATUE_H)
-    for s in plinth(PLINTH["hades"]):
-        lay.add(s, sep="K1")
-    for mir in (False, True):
-        memb, bones = bat_wing(STATUE_W, STATUE_H, (18, 17), (3, 1), [(0, 12), (2, 27), (8, 37), (14, 40)], mir)
-        if mir:
-            memb = {p: kit.step(k, -1, STONE_HADES) for p, k in memb.items()}
-        memb.update(bones)
-        lay.add(memb, sep="K1")
-    figure(lay, FURY, FURY_X, 0, [("q", ["K1", "K2"], 1, 0.0), ("sS", STONE_HADES[:-1], 1, 0.0),
-                                  ("rR", STONE_HADES[:-1], 2, 0.0), ("bBv", STONE_HADES, 4, 0.05),
-                                  ("hH", STONE_HADES, 3, 0.15), ("aA", STONE_HADES, 2, 0.1),
-                                  ("t", STONE_HADES, 1, 0.0), ("f", STONE_HADES, 2, 0.1)], fold=2)
-    cv = lay.render()
-    kit.touch(cv, FURY, FURY_X, 0, FURY_KEYS, glow_keys=("R2", "F0", "F1", "F2"))
-    rng = random.Random(11)
-    for x, y, n, dx in ((20, 38, 7, 1), (14, 59, 6, 1), (34, 70, 4, -1), (27, 51, 3, -1)):
-        kit.ember_crack(cv, kit.crack_path(x, y, n, rng, dx), rng)
-    kit.outline(cv)
-    kit.rim(cv)
-    return cv
-
-
 CORAL = [
     ".c..c.c.",
     "cCc.cCc.",
@@ -249,7 +115,7 @@ def weed(cv, x, y, n, rng, keys=("G2", "G1", "T3")):
     cv.set(x, y + n - 1, keys[2]) if cv.get(x, y + n - 1) else None
 
 
-# prop.statue frame 1: a broken fluted column of wet teal stone, crusted with coral, barnacles and weed.
+# prop.statue Sea Cave: a broken fluted column of wet teal stone, crusted with coral, barnacles and weed.
 def statue_ocean():
     m = {"hi": "T3", "top": "T2", "face": "T1", "lo": "T0", "line": "K1"}
     lay = Layers(STATUE_W, STATUE_H)
@@ -338,7 +204,7 @@ def moss(cv, x0, y0, x1, y1, seed, keys=("K5", "K6", "K7"), density=0.5):
                 cv.set(x, y, "G2" if noise.value(x, y, 1.5, seed + 1) < 0.6 else "G1")
 
 
-# prop.statue frame 2: a herm (square pillar topped with a bearded head) overgrown with ivy and moss.
+# prop.statue Road: a herm (square pillar topped with a bearded head) overgrown with ivy and moss.
 def statue_forest():
     m = {"hi": "K6", "top": "K5", "face": "K4", "lo": "K3", "line": "K2"}
     lay = Layers(STATUE_W, STATUE_H)
@@ -471,7 +337,7 @@ NIKE_WING = [
 NIKE_WING_Y = 4
 
 
-# prop.statue frame 3: a winged Nike of white marble with gold trim on a marble plinth.
+# prop.statue Olympus: a winged Nike of white marble with gold trim on a marble plinth.
 def statue_olympus():
     m = PLINTH["olympus"]
     lay = Layers(STATUE_W, STATUE_H)
@@ -493,11 +359,6 @@ def statue_olympus():
     kit.outline(cv)
     kit.rim(cv, table={"O3": "O3", "N1": "F2"})
     return cv
-
-
-# All four statue frames in area order.
-def statues():
-    return [kit.finish(f(), "prop.statue") for f in (statue_hades, statue_ocean, statue_forest, statue_olympus)]
 
 
 WOOD = ["E0", "E1", "E2", "B1"]

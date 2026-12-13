@@ -2,8 +2,8 @@ import math
 import random
 
 from .seed import GREEK_KEY
-from .tiles_fo_kit import (DECAL, DOOR_LONG, EMBLEM, JAMB, T, canvas, ellipse, h01, images, mirror,
-                           pick, polyline, rotate_cw, stamp, tnoise)
+from .tiles_fo_kit import DECAL, DOOR_LONG, JAMB, T, canvas, images, mirror, pick, polyline, rotate_cw, stamp, tnoise
+from .tiles_fo_throne import throne_emblem
 
 WHITE = {"base": "O2", "vein": "K8", "joint": "P0", "deep": "O1"}
 WARM = {"base": "K8", "vein": "H0", "joint": "P0", "deep": "O1"}
@@ -488,105 +488,6 @@ def decals():
     return [decal_laurel(), decal_wreath(), decal_crack(), decal_cloud(), decal_kylix(), decal_coins()]
 
 
-# Two rows of blue-grey wave lines across the lower field of the emblem.
-def waves(cv, c):
-    for row, y0 in enumerate((112, 121)):
-        for x in range(34, 127):
-            ph = (x + row * 9) / 18 * 2 * math.pi
-            y = round(y0 + 3 * math.sin(ph))
-            if math.hypot(x + 0.5 - c, y + 0.5 - c) < 64 and abs(x - c) > 3:
-                cv.set(x, y, "O1")
-                cv.set(x, y + 1, "O0" if math.cos(ph) < 0 else "O1")
-
-
-# Gold crown 41 px wide with five points, band at the bottom; top-left at (cx - 20, y0).
-def crown(cv, cx, y0):
-    W, H, BAND = 41, 15, 5
-    peaks = [(2, 9), (11, 6), (20, 10), (29, 6), (38, 9)]
-    for y in range(H):
-        for x in range(W):
-            inside = y >= H - BAND
-            if not inside:
-                for px, ph in peaks:
-                    top = H - BAND - ph
-                    if y >= top and abs(x - px) <= (y - top) * 0.55 + 0.5:
-                        inside = True
-            if inside:
-                cv.set(cx - W // 2 + x, y0 + y, "N0")
-    out = []
-    for y in range(H):
-        for x in range(W):
-            X, Y = cx - W // 2 + x, y0 + y
-            if cv.px[Y][X] != "N0":
-                continue
-            if cv.get(X - 1, Y) != "N0" or cv.get(X, Y - 1) != "N0":
-                out.append((X, Y, "N1"))
-            elif cv.get(X + 1, Y) != "N0" or cv.get(X, Y + 1) != "N0":
-                out.append((X, Y, "B1"))
-    for X, Y, k in out:
-        cv.set(X, Y, k)
-    for x in range(W):
-        cv.set(cx - W // 2 + x, y0 + H - BAND, "B1")
-        cv.set(cx - W // 2 + x, y0 + H - 1, "B1")
-    for px, ph in peaks:
-        cv.set(cx - W // 2 + px, y0 + H - BAND - ph, "F2")
-    for gx in range(4, W - 2, 6):
-        cv.set(cx - W // 2 + gx, y0 + H - 3, "F2")
-        cv.set(cx - W // 2 + gx + 1, y0 + H - 3, "N1")
-
-
-# Trident and crown inside a gold meander ring, inlaid in blue-grey marble.
-def emblem():
-    cv = canvas(EMBLEM, EMBLEM)
-    c = EMBLEM / 2
-    R, band = 78, 10
-    reps = 56
-    for y in range(EMBLEM):
-        for x in range(EMBLEM):
-            dx, dy = x + 0.5 - c, y + 0.5 - c
-            r = math.hypot(dx, dy)
-            if r > R:
-                continue
-            if r > R - 1 or (R - band - 1 < r <= R - band):
-                cv.set(x, y, "N0")
-            elif r > R - band:
-                a = (math.atan2(dy, dx) / (2 * math.pi)) % 1.0
-                col = int(a * reps * 8) % 8
-                row = min(5, max(0, int((R - 2 - r) / (band - 3) * 6)))
-                cv.set(x, y, "N1" if GREEK_KEY[row][col] == "r" else "O1")
-            else:
-                cv.set(x, y, "O2")
-    blue = {"0": "V0", "1": "O1", "2": "O0"}
-    for y in range(26, 142):
-        for i, k in enumerate("01120"):
-            cv.set(int(c) - 2 + i, y, blue[k])
-    head = [
-        "0.............0.............0",
-        "00...........000...........00",
-        "010..........010..........010",
-        "0110........01110........0110",
-        "0120.........010.........0120",
-        "0120.........010.........0120",
-        "0120.........010.........0120",
-        ".0120........010........0120.",
-        ".0120........010........0120.",
-        "..0120.......010.......0120..",
-        "...01120.....010.....02110...",
-        "....011120000010000021110....",
-        ".....0011111111111111100.....",
-        ".......00022211122200........",
-        "..........00011100...........",
-    ]
-    stamp(cv, head, blue, int(c) - 14, 22)
-    for y in range(EMBLEM):
-        for x in range(EMBLEM):
-            if cv.px[y][x] == "O2" and h01(x, y, 408) < 0.5 and abs(tnoise(x, y, 409, cell=16, period=160) - 0.5) < 0.012:
-                cv.set(x, y, "K8")
-    waves(cv, c)
-    crown(cv, int(c), 62)
-    return cv
-
-
 # All Olympus sprites as (name, frames, fps).
 def sprites():
     return [
@@ -600,5 +501,5 @@ def sprites():
         ("door.south", images(door_south()), 0),
         ("door.west", images(door_west()), 0),
         ("decal", images(decals()), 0),
-        ("emblem", images([emblem()]), 0),
+        ("emblem", images([throne_emblem()]), 0),
     ]

@@ -3,12 +3,12 @@ from hhart.grid import grid
 from . import seed
 
 CELL = 48
-GROUND_Y = 40
 LIGHT_RING = "k"
 DARK_RING = "c"
 DARK_FILL = "h"
 LINE = "k"
 CHARS = dict(seed.CHARS, h="K0")
+HERO_CHARS = dict(CHARS, y="W2")
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
@@ -102,14 +102,128 @@ def image(g, name="hero"):
     return img
 
 
-# Shift whole rows r0..r1 (inclusive) of a part's grid down by n, leaving the rows above blank; used for breathing.
-def sink(part, r0, r1, n=1):
-    rows = list(part.rows)
-    w = len(rows[0])
-    moved = rows[:]
-    for r in range(r1, r0 - 1, -1):
-        if 0 <= r + n < len(rows):
-            moved[r + n] = rows[r]
-    for r in range(r0, r0 + n):
-        moved[r] = "." * w
-    return Part(moved, part.x, part.y, part.outline)
+# Hero outer ring: K0 round every fill except hair, so hair and beard get no clay halo.
+def hero_ring(g):
+    h, w = len(g), len(g[0])
+    out = [row[:] for row in g]
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != ".":
+                continue
+            near = [g[y + dy][x + dx] for dx, dy in N4 if 0 <= x + dx < w and 0 <= y + dy < h]
+            if any(c not in ".kh" for c in near):
+                out[y][x] = LIGHT_RING
+    return out
+
+
+# Hero frame grid: parts stacked at figure origin (ox, oy), ringed, then overlays (rows, x, y) pasted in cell coordinates.
+def hero_frame(parts, ox, oy, overlays=()):
+    g = hero_ring(stack(parts, ox, oy))
+    for rows, x, y in overlays:
+        g = overlay(g, rows, x, y)
+    return g
+
+
+# RGBA image of a hero char grid, checked against the palette.
+def hero_image(g, name):
+    from .palette import PAL
+    img = grid(["".join(r) for r in g], PAL.chars(HERO_CHARS), name)
+    PAL.check(img, name)
+    return img
+
+
+# Grid turned a quarter counter-clockwise: a standing figure facing right ends up lying head-left, face up.
+def turn_left(g):
+    h, w = len(g), len(g[0])
+    return [[g[x][w - 1 - y] for x in range(h)] for y in range(w)]
+
+
+# Grid moved by (dx, dy) on a canvas of the same size.
+def shift(g, dx, dy):
+    h, w = len(g), len(g[0])
+    out = canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            if g[y][x] != "." and 0 <= x + dx < w and 0 <= y + dy < h:
+                out[y + dy][x + dx] = g[y][x]
+    return out
+
+
+WHEEL = Part([
+    "..kkkkk..",
+    ".kCCCCCk.",
+    "kCbkkkbCk",
+    "kCkbkbkCk",
+    "kCkkkkkCk",
+    "kCkbkbkCk",
+    "kCbkkkbCk",
+    ".kCCCCCk.",
+    "..kkkkk..",
+])
+
+WHEEL_EDGE = Part([
+    ".kkk.",
+    "kCCCk",
+    "kCkCk",
+    "kCkCk",
+    "kCkCk",
+    "kCkCk",
+    "kCkCk",
+    "kCCCk",
+    ".kkk.",
+])
+
+WING_UP = Part([
+    "ww..............",
+    "wwww............",
+    ".wwwww..........",
+    ".wkwwwww........",
+    "..wkwkwwww......",
+    "..wwkwkwwwRR....",
+    "...wwkwkwRRRR...",
+    "...wwwkwkRrRR...",
+    "....wwwkwRRRRR..",
+    ".....wwkwkRrRR..",
+    "......wwkwRRRRR.",
+    ".......wwkRRrRR.",
+    "........wwkRRRRR",
+    "..........wRRRRR",
+    "............RRRR",
+], 0, 0, True)
+WING_UP_HUB = (15, 14)
+
+WING_BACK = Part([
+    "...........RRRRRR.",
+    ".......RRRRRrRRRRR",
+    "wwwwwwkwRRRRRRRRR.",
+    "wkwkwkwkwkRRRR....",
+    ".wkwkwkwkwk.......",
+    "...wwwwww.........",
+], 0, 0, True)
+WING_BACK_HUB = (17, 2)
+
+WING_FOLD = Part([
+    ".w.....",
+    "www....",
+    "wwww...",
+    "wkww...",
+    "wkwwR..",
+    "wwkwRR.",
+    ".wkwRR.",
+    ".wkRRR.",
+    ".wwRrR.",
+    "..wRRRR",
+    "..wkRRR",
+    "..wwRrR",
+    "...wRRR",
+    "...wkRR",
+    "....wRR",
+    ".....RR",
+], 0, 0, True)
+WING_FOLD_HUB = (6, 15)
+
+
+# Wing pair for the front and back views: the left wing placed so its hub sits on (hx, hy), the right one mirrored.
+def wing_pair(wing, hub, hx, hy, axis):
+    left = wing.at(hx - hub[0], hy - hub[1])
+    return [left, left.mirror(axis)]

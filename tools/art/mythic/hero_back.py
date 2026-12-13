@@ -1,123 +1,90 @@
-from .hero_kit import Part
+from .hero_kit import LAME, hp
+from . import hero_front as F
 
 HEAD = """
-....122221....
-..1123333221..
-.123333323221.
-.1233233322221
-12332333222121
-12333233221221
-12323322212221
-S123322212221W
-S122212221221W
-.112212222211.
-..1112222111..
-....sSSSSW....
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRrr
+.3233232321.
+W2322323232W
+w2S332323S2w
+.2SS3333SW2.
+..SSSSSSSW..
+...SSSSSW...
 """
 
 TORSO = """
-.....sSSW.....
-..eEEESSWeeR..
-.eEEEEEeeeecR.
-eEEEEEEeeecaRR
-eEEEEEeeecaRRR
-eEEEEeeecaRRRR
-eEEEeeecaRRRRr
-nyynnncanBBBbb
-eEEeEcaReeRRRr
-eEEecaeReeRRRr
-eEecaeRReRRRrr
-rRRcaRRRRRRrrr
+..hUUUUhsSSSSs....
+.hUUUUUUhsSSSSs...
+hUUUUUUUUhsSSSSSsW
+hUUUUUUUUUhsSSSSSW
+hUUUUUUUuUUhsSWSWW
+hUUUUUUuUUUUhsSSWW
+hUUUUUuUUUUUuhSSWW
+hUUUUUuUUUUUuuhSWW
+hUUUUUuUUUUUuuuhWW
+ReEEEEeeeeeeeeeRRr
+hUUUuUUUUuUUUuuutt
+hUUUuUUUUuUUUuuutt
+hUUuUUUUUuUUuuuttt
+eEEeeeeeeeeeeeRRrr
 """
 
-SHEATH = """
-yn............
-.nB...........
-..dca.........
-....dca.......
-......dca.....
-........dca...
-..........dca.
-............nb
+UPPER_ARM = """
+.SSs
+SSSW
+SSSW
+SSSW
+SSWW
+SSWw
+.WWw
 """
 
-ARM_L = """
-..Ee
-.EEe
-.RRe
-.sSS
-.sSW
-sSW.
-ynb.
-nBb.
-sSW.
-sSS.
-.SW.
+ARM_LOW = """
+.SSs.
+SSSW.
+SSSW.
+SSSW.
+.SSWW
+.SSSW
+.SSSW
+..SSW
+..SWw
 """
 
-ARM_R = """
-eR..
-eeR.
-eRr.
-SSW.
-SSW.
-.SSW
-.nBb
-.BBb
-.SSW
-.SWW
-.SW.
+BACKREST = """
+.nnnnnnnnnnnnnn.
+nBBBBBBBBBBBBBBb
+nBbbbbbbbbbbbbBb
+nBbgGGGGGGGGgbBb
+nBbGbbbbbbbbGbBb
+nBbGbBBBBBBbGbBb
+nBbGbbbbbbbbGbBb
+nBbgGGGGGGGGgbBb
+nBbbbbbbbbbbbbBb
+bbbbbbbbbbbbbbbb
 """
 
-LEG_L = """
-.sSW
-.sSW
-.sSW
-.sSW
-.sSW
-.sSW
-.nBb
-.SSW
-.nBb
-.SSW
-.nBb
-.bWb
-nBBb
-"""
-
-LEG_R = """
-SSW.
-SSW.
-SSW.
-SSW.
-SSW.
-SSW.
-BBb.
-SWW.
-BBb.
-SWW.
-Bbb.
-bWb.
-BBbb
-"""
-
-HEAD_XY = (17, 6)
-TORSO_XY = (17, 18)
-ARM_L_XY = (13, 19)
-ARM_R_XY = (31, 19)
-LEG_L_XY = (19, 26)
-LEG_R_XY = (25, 26)
-SHEATH_XY = (17, 24)
+BACKREST_XY = (16, 27)
+HEAD_XY = (18, 5)
+TORSO_XY = (15, 17)
+UPPER_ARM_XY = (32, 17)
+ARM_LOW_XY = (32, 17)
+HAMMER_GRIP = (33, 22)
+LOW_GRIP = (35, 26)
+RAISE_GRIP = (34, 10)
+CAST_SPARK = (12, 6)
 
 
-# Back-facing parts in their standing positions.
+# Back-facing parts in their standing positions: the front legs and free arm mirrored, lame leg on the left.
 def parts():
     return {
-        "leg_l": Part(LEG_L, *LEG_L_XY, sep=False, group="legs"),
-        "leg_r": Part(LEG_R, *LEG_R_XY, sep=True, group="legs"),
-        "torso": Part(TORSO, *TORSO_XY),
-        "sheath": Part(SHEATH, *SHEATH_XY),
-        "head": Part(HEAD, *HEAD_XY),
-        "arm_l": Part(ARM_L, *ARM_L_XY),
-        "arm_r": Part(ARM_R, *ARM_R_XY),
+        "leg_good": hp(F.LEG_GOOD, *F.LEG_GOOD_XY, sep=False, group="legs").mirror(),
+        "leg_lame": hp(F.LEG_LAME, *F.LEG_LAME_XY, group="legs").recolor(LAME).mirror(),
+        "torso": hp(TORSO, *TORSO_XY),
+        "head": hp(HEAD, *HEAD_XY),
+        "arm_hang": hp(F.ARM_HANG, *F.ARM_HANG_XY).mirror(),
+        "upper_arm": hp(UPPER_ARM, *UPPER_ARM_XY),
     }

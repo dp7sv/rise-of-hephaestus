@@ -18,12 +18,13 @@ SHEET_BG = (112, 106, 100)
 MOTIF_SIZE = 12
 LIP = ("K0", "C1", "C1", "C0")
 
-BANDS = {"hades": seed.MEANDER, "ocean": seed.WAVE, "forest": seed.IVY, "olympus": seed.MEANDER}
+BANDS = {"hades": seed.MEANDER, "ocean": seed.WAVE, "forest": seed.IVY, "olympus": seed.MEANDER, "etna": seed.RAYS}
 MARKS = {
     "hades": [".X.", "XXX", ".X."],
     "ocean": [".XX...", "X..X.X", "....X."],
     "forest": ["X.X", ".X.", ".X."],
     "olympus": [".X.", "X.X", ".X."],
+    "etna": ["XX.", "..X"],
 }
 
 
@@ -270,7 +271,7 @@ def mock_hud(img):
             rect(img, bx - 1, h - 29, 15, 16, "F0")
             rect(img, bx, h - 28, 13, 14, "K0")
         stamp(img, seed.FLAME_ICON, bx + 2, h - 27, seed.FLAMES[name])
-    text(img, 58, h - 25, "Phlegethon", "F1")
+    text(img, 58, h - 25, "Forge", "F1")
     panel(img, w - 80, 4, 76, 60)
 
 

@@ -4,11 +4,11 @@ from .palette import PAL
 from . import tiles_ho_decor as decor
 from . import tiles_ho_parts as parts
 
-AREAS = ("hades", "ocean")
+AREAS = ("sea", "lemnos", "etna")
 TORCH_FPS = 10
 
 
-# Every Hades and Ocean room tile, door, decal and emblem, checked against the palette.
+# Every Sea Cave, Lemnos and Etna room tile, door, decal and emblem, checked against the palette.
 def sprites():
     out = []
     for area in AREAS:
@@ -19,7 +19,7 @@ def sprites():
             (f"{area}.wall.south", parts.wall_south_frames(spec), 0),
             (f"{area}.wall.west", parts.wall_west_frames(spec), 0),
             (f"{area}.wall.corner", parts.wall_corner_frames(spec), 0),
-            (f"{area}.wall.torch", parts.torch_frames(spec), TORCH_FPS),
+            (f"{area}.wall.torch", decor.torch_frames(spec), TORCH_FPS),
             (f"{area}.door.north", parts.door_north_frames(spec), 0),
             (f"{area}.door.south", parts.door_south_frames(spec), 0),
             (f"{area}.door.west", parts.door_west_frames(spec), 0),

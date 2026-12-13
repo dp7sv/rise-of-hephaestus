@@ -23,6 +23,8 @@ PORTAL_FPS = 12
 SLASH_FPS = 0
 HEART_FPS = 3
 COIN_FPS = 8
+# Sprite key of each drawn flame bolt, in FireType order.
+SHOT_NAMES = {"phlegethon": "forge", "lethe": "quench", "acheron": "temper"}
 
 
 # RGBA of a palette or EXTRA key.
@@ -70,7 +72,7 @@ def icon_frames(name, grids):
 def build(out_dir):
     sheet = Sheet()
     for kind in SHOT_KEYS:
-        sheet.add(f"shot.{kind}", shot_frames(kind), fps=SHOT_FPS)
+        sheet.add(f"shot.{SHOT_NAMES[kind]}", shot_frames(kind), fps=SHOT_FPS)
     sheet.add("shot.orb", [keys_image(fx.orb(b), "shot.orb") for b in (False, True)], fps=ORB_FPS)
     sheet.add("shot.spike", icon_frames("shot.spike", [icons.SPIKE]))
     sheet.add("shot.feather", icon_frames("shot.feather", [icons.FEATHER]))

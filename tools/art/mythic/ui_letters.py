@@ -144,7 +144,61 @@ def _T(img, d):
     return w
 
 
-LETTERS = {"H": _H, "E": _E, "L": _L, "I": _I, "O": _O, "G": _G, "R": _R, "W": _W, "A": _A, "T": _T}
+# Letter P drawn into a glyph mask; returns its advance width.
+def _P(img, d):
+    x = OVER
+    _stem(d, x, top="l", bottom="lr")
+    d.rectangle((x, 0, x + 16, BAR - 1), fill=255)
+    d.rectangle((x, 20, x + 16, 20 + BAR - 1), fill=255)
+    bowl = Image.new("L", img.size, 0)
+    _ring(bowl, (x + 2, 0, x + 27, 24), (x + 9, BAR, x + 19, 19))
+    bowl.paste(0, (0, 0, x + 14, img.height))
+    img.paste(255, mask=bowl)
+    return x + 28
+
+
+# Letter F drawn into a glyph mask; returns its advance width.
+def _F(img, d):
+    x = OVER
+    _stem(d, x, top="l", bottom="lr")
+    d.rectangle((x, 0, x + 24, BAR - 1), fill=255)
+    d.rectangle((x + 22, 0, x + 24, 9), fill=255)
+    d.rectangle((x, 18, x + 17, 18 + BAR - 1), fill=255)
+    d.rectangle((x + 16, 15, x + 17, 25), fill=255)
+    return x + 25
+
+
+# Letter U drawn into a glyph mask; returns its advance width.
+def _U(img, d):
+    x, w = OVER, 30
+    _stem(d, x, top="lr", bottom="", y1=CAP - 14)
+    d.rectangle((x + w - THIN - 1 - OVER, 0, x + w - 1, SERIF - 1), fill=255)
+    d.rectangle((x + w - THIN - 1, 0, x + w - 2, CAP - 14), fill=255)
+    bowl = Image.new("L", img.size, 0)
+    _ring(bowl, (x, CAP - 30, x + w - 2, CAP - 1), (x + STEM, CAP - 30 - BAR, x + w - THIN - 2, CAP - 1 - BAR))
+    bowl.paste(0, (0, 0, img.width, CAP - 15))
+    img.paste(255, mask=bowl)
+    return x + w + 2
+
+
+# Letter S drawn into a glyph mask from two offset rings: the upper opens down-right, the lower up-left.
+def _S(img, d):
+    w = 28
+    mid = CAP // 2
+    top = Image.new("L", img.size, 0)
+    _ring(top, (1, 0, w - 2, mid + 2), (1 + STEM, BAR, w - 3 - THIN, mid + 2 - BAR))
+    top.paste(0, (w // 2, mid - 8, img.width, img.height))
+    img.paste(255, mask=top)
+    low = Image.new("L", img.size, 0)
+    _ring(low, (0, mid - 3, w - 1, CAP - 1), (THIN + 1, mid - 3 + BAR, w - 1 - STEM, CAP - 1 - BAR))
+    low.paste(0, (0, 0, w // 2, mid + 8))
+    img.paste(255, mask=low)
+    d.rectangle((w - 5, 1, w - 2, 11), fill=255)
+    d.rectangle((0, CAP - 12, 3, CAP - 2), fill=255)
+    return w
+
+
+LETTERS = {"H": _H, "E": _E, "L": _L, "I": _I, "O": _O, "G": _G, "R": _R, "W": _W, "A": _A, "T": _T, "P": _P, "F": _F, "U": _U, "S": _S}
 
 
 # "L" mask of a word set in the title letters, with its width.
@@ -210,19 +264,3 @@ def letter_line(cv, text, x0, y0):
 def line_width(text):
     return word_mask(text).size[0]
 
-
-# Short bronze rule with a diamond tip, drawn either side of the first title line.
-def rule(cv, x0, x1, y, facing):
-    for x in range(x0, x1):
-        cv.set(x, y - 1, "K0")
-        cv.set(x, y, "N1")
-        cv.set(x, y + 1, "B0")
-        cv.set(x, y + 2, "K0")
-    tip = x1 if facing > 0 else x0 - 1
-    for dy, half in ((-3, 0), (-2, 1), (-1, 2), (0, 3), (1, 2), (2, 1), (3, 0)):
-        for dx in range(-half - 1, half + 2):
-            k = "K0" if abs(dx) == half + 1 else ("F3" if dy < 0 or (dy == 0 and dx < 0) else "N0")
-            cv.set(tip + dx, y + dy, k)
-    end = x0 if facing > 0 else x1 - 1
-    for dy in (-1, 0, 1, 2):
-        cv.set(end, y + dy, "K0")

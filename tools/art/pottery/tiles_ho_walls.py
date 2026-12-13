@@ -1,8 +1,9 @@
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from hhart.grid import flip, mirror
 
 from . import seed
+from .palette import rgba
 from .style import canvas, contour, pattern, px, rect, stamp
 
 T = 16
@@ -11,6 +12,27 @@ JAMB = 6
 FRIEZE_Y = 3
 FRIEZE_H = 8
 SIDE_RING_Y = 3
+TORCH_FPS = 10
+
+
+# Straight 1 px line between two points in a palette key.
+def line(img, a, b, key):
+    ImageDraw.Draw(img).line([a, b], fill=rgba(key))
+
+
+# Door frames for every side from the open and shut north doors.
+def door_set(open_, shut):
+    north = [open_, shut]
+    return {
+        "door.north": north,
+        "door.south": [flip(f) for f in north],
+        "door.west": [f.transpose(Image.Transpose.ROTATE_90) for f in north],
+    }
+
+
+# ---------------------------------------------------------------------------------------------
+# Sea Cave
+# ---------------------------------------------------------------------------------------------
 
 WAVE16 = [
     "................",
@@ -23,17 +45,7 @@ WAVE16 = [
     "XXXXXXXXXXXXXXXX",
 ]
 
-DENTILS = ["XX..", "XX.."]
 DOTS = ["X...", "...."]
-
-RAYS16 = [
-    "...X.......X....",
-    "...X.......X....",
-    "..XXX.....XXX...",
-    "..XXX.....XXX...",
-    ".XXXXX...XXXXX..",
-    "XXXXXXX.XXXXXXX.",
-]
 
 TONGUES16 = [
     ".X...X...X...X..",
@@ -41,28 +53,6 @@ TONGUES16 = [
     "XXX.XXX.XXX.XXX.",
     "XXX.XXX.XXX.XXX.",
     "XXX.XXX.XXX.XXX.",
-]
-
-POMEGRANATE = [
-    "....kk....",
-    "...kRRk...",
-    "..kkRRkk..",
-    ".kRRRRRRk.",
-    ".kRRRRRRk.",
-    ".kRRRRRRk.",
-    "..kRRRRk..",
-    "...kkkk...",
-]
-
-SALTIRE = [
-    "kk......kk",
-    ".kk....kk.",
-    "..kkkkkk..",
-    "..kkRRkk..",
-    "..kkRRkk..",
-    "..kkkkkk..",
-    ".kk....kk.",
-    "kk......kk",
 ]
 
 DOLPHIN = [
@@ -100,32 +90,11 @@ RING10 = [
     "...kkkk...",
 ]
 
-ROSETTE10 = [
-    "...kkkk...",
-    "..k.kk.k..",
-    ".kkk..kkk.",
-    "k.k.kk.k.k",
-    "kk.kaak.kk",
-    "kk.kaak.kk",
-    "k.k.kk.k.k",
-    ".kkk..kkk.",
-    "..k.kk.k..",
-    "...kkkk...",
-]
-
-SPECS = {
-    "hades": {
-        "ground": "K0", "line": "K1", "accent": "R1", "deep": "R0",
-        "frieze": seed.MEANDER, "lower": DENTILS, "foot": RAYS16,
-        "metopes": (POMEGRANATE, SALTIRE), "ring": {"a": "R1"},
-        "flame": ("F0", "F1"), "joints": True,
-    },
-    "ocean": {
-        "ground": "S0", "line": "S1", "accent": "S2", "deep": "S1",
-        "frieze": WAVE16, "lower": DOTS, "foot": TONGUES16,
-        "metopes": (DOLPHIN, SHELL), "ring": {"a": "S2"},
-        "flame": ("L1", "W0"), "joints": False,
-    },
+SEA = {
+    "ground": "S0", "line": "S1", "accent": "S2",
+    "frieze": WAVE16, "lower": DOTS, "foot": TONGUES16,
+    "metopes": (DOLPHIN, SHELL), "ring": {"a": "S2"},
+    "flame": ("L1", "W0"),
 }
 
 
@@ -165,7 +134,7 @@ def wall_north_frames(spec):
     return out
 
 
-# The south wall top seen from above: slip lip facing the floor, then the foot band of rays or scales.
+# The south wall top seen from above: slip lip facing the floor, then the foot band of tongues.
 def south_top(spec):
     img = canvas(T, T, "C1")
     rect(img, 0, 0, T, 1, "K0")
@@ -253,17 +222,7 @@ def wall_corner_frames(spec):
     return [nw, mirror(nw), sw, mirror(sw)]
 
 
-TORCH_BRACKET_HADES = [
-    "....kkkkkkkk....",
-    "....kCCCCCCk....",
-    ".....kCCCCk.....",
-    "......kCCk......",
-    ".....kkCCkk.....",
-    ".....kCCCCk.....",
-    "......kkkk......",
-]
-
-TORCH_BRACKET_OCEAN = [
+TORCH_BRACKET = [
     "....kkkkkkkk....",
     "....kwkwwkwk....",
     ".....kwkkwk.....",
@@ -324,9 +283,8 @@ TORCH_FLAME_Y = 0
 TORCH_BRACKET_Y = 8
 
 
-# Torch frames: a contoured bracket with a hard-edged flame that changes shape each frame.
-def torch_frames(spec, area):
-    bracket = TORCH_BRACKET_HADES if area == "hades" else TORCH_BRACKET_OCEAN
+# Sconce frames: a contoured shell bracket with a hard-edged flame that changes shape each frame.
+def torch_frames(spec):
     outer, inner = spec["flame"]
     out = []
     for rows in TORCH_FLAMES:
@@ -334,7 +292,7 @@ def torch_frames(spec, area):
         fl = seed.sprite(rows, {"1": outer, "2": inner})
         fl = contour(fl)
         img.paste(fl, (0, TORCH_FLAME_Y), fl)
-        stamp(img, bracket, 0, TORCH_BRACKET_Y)
+        stamp(img, TORCH_BRACKET, 0, TORCH_BRACKET_Y)
         out.append(img)
     return out
 
@@ -380,7 +338,13 @@ def door_shut(spec):
     rect(img, x0, 6, x1 - x0, 2, "C2")
     rect(img, x0, 8, x1 - x0, 1, "K0")
     pattern(img, ["X...", "...."], x0 + 2, 6, x1 - x0 - 4, 1, "K0")
-    cx = DOOR_LONG // 2
+    lock_plate(img, DOOR_LONG // 2)
+    jambs(img, spec)
+    return img
+
+
+# Red lock plate with a keyhole and four slip rivets, centred on column cx.
+def lock_plate(img, cx):
     rect(img, cx - 5, 2, 10, 11, "K0")
     rect(img, cx - 4, 3, 8, 9, "R1")
     rect(img, cx - 4, 3, 8, 1, "R0")
@@ -389,62 +353,657 @@ def door_shut(spec):
     rect(img, cx - 2, 8, 4, 1, "K0")
     for x, y in ((cx - 3, 4), (cx + 2, 4), (cx - 3, 10), (cx + 2, 10)):
         px(img, x, y, "W0")
-    jambs(img, spec)
-    return img
 
 
-# North door frames: open, shut.
-def door_north_frames(spec):
-    return [door_open(spec), door_shut(spec)]
-
-
-# South door frames: the north door flipped so the threshold faces the floor above it.
-def door_south_frames(spec):
-    return [flip(f) for f in door_north_frames(spec)]
-
-
-# West door frames: the north door turned so its outer edge lies on the left.
-def door_west_frames(spec):
-    return [f.transpose(Image.Transpose.ROTATE_90) for f in door_north_frames(spec)]
-
-
-TILE_MARKS = {
-    "hades": [
-        (7, 7, [".X.", "XXX", ".X."]),
-        (5, 6, ["XX...", "..XXX"]),
-        (10, 9, ["XX", "X."]),
-        (7, 7, [".X.", "XXX", ".X."]),
-    ],
-    "ocean": [
-        (5, 7, [".XX...", "X..X.X", "....X."]),
-        (4, 4, [".XX...", "X..X.X", "....X.", "......", "......", "...XX.", "..X..X"]),
-        (6, 7, [".X.", "X.X", ".X."]),
-        (5, 7, [".XX...", "X..X.X", "....X."]),
-    ],
-}
-
-FLOOR_JOINTS = [(True, True), (True, False), (True, False), (True, False),
-                (True, False), (True, True), (True, False), (True, False)]
-
+SEA_MARKS = [
+    (5, 7, [".XX...", "X..X.X", "....X."]),
+    (4, 4, [".XX...", "X..X.X", "....X.", "......", "......", "...XX.", "..X..X"]),
+    (6, 7, [".X.", "X.X", ".X."]),
+    (5, 7, [".XX...", "X..X.X", "....X."]),
+]
 
 CORNER_CROSS = ((0, 0), (1, 0), (0, 1), (T - 1, 0), (0, T - 1))
+DETAIL_FRAMES = 4
 
 
-# Floor frames: ground with slab joints (Hades) or a cross at every tile corner (Ocean), plus faint marks on 4..7.
-def floor_frames(spec, area):
+# Sea floor frames: wet stone with a cross at every tile corner, plus faint wave marks on 4..7.
+def sea_floor_frames(spec):
     out = []
-    for i, (top, left) in enumerate(FLOOR_JOINTS):
+    for i in range(2 * DETAIL_FRAMES):
         img = canvas(T, T, spec["ground"])
-        if spec["joints"]:
-            if top:
-                rect(img, 0, 0, T, 1, spec["line"])
-            if left:
-                rect(img, 0, 0, 1, T, spec["line"])
-        else:
-            for x, y in CORNER_CROSS:
-                px(img, x, y, spec["line"])
-        if i >= 4:
-            x, y, rows = TILE_MARKS[area][i - 4]
+        for x, y in CORNER_CROSS:
+            px(img, x, y, spec["line"])
+        if i >= DETAIL_FRAMES:
+            x, y, rows = SEA_MARKS[i - DETAIL_FRAMES]
             pattern(img, rows, x, y, len(rows[0]), len(rows), spec["line"])
         out.append(img)
     return out
+
+
+# Every Sea Cave tile sprite by suffix: (frames, fps).
+def sea_frames():
+    s = SEA
+    out = {
+        "floor": (sea_floor_frames(s), 0),
+        "wall.north": (wall_north_frames(s), 0),
+        "wall.south": (wall_south_frames(s), 0),
+        "wall.west": (wall_west_frames(s), 0),
+        "wall.corner": (wall_corner_frames(s), 0),
+        "wall.torch": (torch_frames(s), TORCH_FPS),
+    }
+    out.update({k: (v, 0) for k, v in door_set(door_open(s), door_shut(s)).items()})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# Lemnos: Hephaestus' workshop of dressed clay masonry, meander frieze, tool racks, wall forges
+# ---------------------------------------------------------------------------------------------
+
+MEANDER6 = [
+    "XXXXXXX.",
+    "X.....X.",
+    "X.XXX.X.",
+    "X.X...X.",
+    "X.XXXXX.",
+    "X.......",
+]
+
+LM_BAND_Y = 3
+LM_COURSE_Y = 10
+LM_JOINTS = (3, 11)
+
+TOOL_RACKS = [
+    [
+        "kkkkkkkkkkkkkkkk",
+        "..C.........C...",
+        ".kkk.......kkk..",
+        ".k.k........k...",
+        ".k.k........k...",
+        "..k.........k...",
+        ".kkk........k...",
+        ".k.k........k...",
+        "k...k....kkkkkkk",
+        "k...k....kkkkkkk",
+        ".k.k.....kk...kk",
+        "................",
+    ],
+    [
+        "kkkkkkkkkkkkkkkk",
+        "...C........C.C.",
+        "..kkk.......k.k.",
+        "...k........k.k.",
+        "...k........k.k.",
+        "...k........k.k.",
+        "...k.......kk.k.",
+        "kkkkkkk....kk.k.",
+        "kkkkkkk....kk.kk",
+        "kkkkkkk.....k.kk",
+        "kk...kk.......k.",
+        "................",
+    ],
+]
+
+FORGE_HOOD = [
+    "................",
+    "....kkkkkkkk....",
+    "...kbbkbbkbbk...",
+    "..kbbbkbbkbbbk..",
+    "..kbbkkkkkkbbk..",
+    ".kbbk......kbbk.",
+    ".kbk........kbk.",
+    ".kbk........kbk.",
+    ".kbk........kbk.",
+    ".kbk........kbk.",
+    ".kbk........kbk.",
+    ".kbk........kbk.",
+    "kkkkkkkkkkkkkkkk",
+    "kCCkCCCkkCCCkCCk",
+    "kkkkkkkkkkkkkkkk",
+    "................",
+]
+
+FORGE_FIRES = [
+    [
+        "..o.....",
+        "..oo..o.",
+        ".oOo..o.",
+        ".oOO.oo.",
+        "ooOOooOo",
+        "oOOOOOOo",
+        "RoRRoRRo",
+    ],
+    [
+        "....o...",
+        ".o..oo..",
+        ".oo.oOo.",
+        "oOo.oOo.",
+        "oOOooOOo",
+        "oOOOOOOo",
+        "RRoRRoRR",
+    ],
+    [
+        "........",
+        ".....o..",
+        "..o..oo.",
+        ".oo.oOo.",
+        ".oOooOOo",
+        "oOOOOOOo",
+        "oRRoRRoR",
+    ],
+    [
+        "...o....",
+        "...oo...",
+        "o..oOo..",
+        "oo.oOo.o",
+        "oOooOOoo",
+        "oOOOOOOo",
+        "RoRRoRRo",
+    ],
+]
+
+FORGE_FIRE_AT = (4, 5)
+
+LM_PLAQUE_ANVIL = [
+    "kkkkkkkkk",
+    ".kkkkkkk.",
+    "...kkk...",
+    "...kkk...",
+    "..kkkkk..",
+]
+
+
+# Lemnos north face: clay coping, a meander frieze, then a course of dressed blocks with drafted top edges.
+def lemnos_face():
+    img = canvas(T, T, "C1")
+    rect(img, 0, 0, T, 1, "K0")
+    rect(img, 0, 1, T, 1, "C0")
+    rect(img, 0, 2, T, 1, "K0")
+    pattern(img, MEANDER6, 0, LM_BAND_Y, T, len(MEANDER6), "K0")
+    rect(img, 0, LM_BAND_Y + len(MEANDER6), T, 1, "K0")
+    lemnos_course(img, LM_COURSE_Y)
+    return img
+
+
+# One course of dressed blocks at row y (rows y..y+4): slip draft line, clay face, joints, black base line.
+def lemnos_course(img, y):
+    rect(img, 0, y, T, 1, "W0")
+    rect(img, 0, y + 1, T, 4, "C1")
+    rect(img, 0, y + 4, T, 1, "C0")
+    for x in LM_JOINTS:
+        rect(img, x, y, 1, 5, "K0")
+    rect(img, 0, y + 5, T, 1, "K0")
+
+
+# Lemnos north frames: four faces with chips and cracks, then two racks of hanging tongs and hammers.
+def lemnos_north_frames():
+    base = lemnos_face()
+    out = [base.copy() for _ in range(4)]
+    px(out[1], 7, 12, "C0")
+    px(out[1], 8, 13, "C0")
+    rect(out[2], 13, 1, 1, 2, "K0")
+    px(out[3], 6, 1, "K0")
+    px(out[3], 14, 12, "K0")
+    px(out[3], 15, 13, "K0")
+    for rows in TOOL_RACKS:
+        img = base.copy()
+        rect(img, 0, LM_BAND_Y, T, T - LM_BAND_Y - 1, "C1")
+        stamp(img, rows, 0, LM_BAND_Y)
+        out.append(img)
+    return out
+
+
+# Lemnos south top from above: slip lip, a course of coping blocks pinned with bronze dowels, red fillet, clay foot.
+def lemnos_south_top():
+    img = canvas(T, T, "C1")
+    rect(img, 0, 0, T, 1, "K0")
+    rect(img, 0, 1, T, 1, "W0")
+    rect(img, 0, 2, T, 1, "K0")
+    for x in (7, 15):
+        rect(img, x, 3, 1, 7, "K0")
+    for x in (2, 10):
+        rect(img, x, 5, 3, 3, "K0")
+        px(img, x + 1, 6, "C2")
+    rect(img, 0, 3, T, 1, "C2")
+    rect(img, 0, 10, T, 1, "K0")
+    rect(img, 0, 11, T, 1, "R1")
+    rect(img, 0, 12, T, 1, "K0")
+    rect(img, 0, 13, T, 2, "C0")
+    rect(img, 0, 15, T, 1, "K0")
+    return img
+
+
+# Lemnos south frames: one coping course with a chipped and a cracked variant.
+def lemnos_south_frames():
+    base = lemnos_south_top()
+    a, b = base.copy(), base.copy()
+    rect(a, 4, 13, 1, 2, "K0")
+    line(b, (11, 3), (13, 5), "K0")
+    return [base, a, b]
+
+
+# The south top turned so its floor-side lip faces east: the west wall seen from above.
+def turn_west(img):
+    return img.transpose(Image.Transpose.ROTATE_270)
+
+
+# Lemnos west frames: the coping turned to face the floor.
+def lemnos_west_frames():
+    return [turn_west(f) for f in lemnos_south_frames()]
+
+
+# Bands of the Lemnos wall top from the outer edge inwards, as the south top shows them bottom to top.
+LM_TOP_BANDS = ["K0", "C0", "C0", "K0", "R1", "K0"] + ["C1"] * 6 + ["C2", "K0", "W0", "K0"]
+LM_CORNER_DOWEL = (6, 5)
+
+
+# Lemnos corners: a plaque with a black-figure anvil at NW, the wall-top bands mitred round a dowelled block at SW.
+def lemnos_corner_frames():
+    nw = lemnos_face()
+    rect(nw, 0, LM_BAND_Y - 1, 13, 8, "K0")
+    rect(nw, 1, LM_BAND_Y, 11, 6, "C1")
+    stamp(nw, LM_PLAQUE_ANVIL, 2, LM_BAND_Y + 1)
+    rect(nw, 0, 0, 1, T, "K0")
+    sw = canvas(T, T)
+    for y in range(T):
+        for x in range(T):
+            px(sw, x, y, LM_TOP_BANDS[min(x, T - 1 - y)])
+    dx, dy = LM_CORNER_DOWEL
+    rect(sw, dx, dy, 3, 3, "K0")
+    px(sw, dx + 1, dy + 1, "C2")
+    return [nw, mirror(nw), sw, mirror(sw)]
+
+
+# Wall forge frames: a dark clay hood and bronze sill around a hearth whose fire and coals flicker.
+def lemnos_forge_frames():
+    out = []
+    for rows in FORGE_FIRES:
+        img = seed.sprite(FORGE_HOOD)
+        rect(img, 4, 5, 8, 7, "K0")
+        stamp(img, rows, *FORGE_FIRE_AT)
+        out.append(img)
+    return out
+
+
+# Lemnos door jambs: clay posts of stacked blocks with a slip fillet and a red line on the opening side.
+def lemnos_jambs(img):
+    for x0, sign in ((0, 1), (DOOR_LONG - JAMB, -1)):
+        cols = ["K0", "C1", "C1", "W0", "R1", "K0"]
+        if sign < 0:
+            cols = cols[::-1]
+        for i, k in enumerate(cols):
+            rect(img, x0 + i, 0, 1, T, k)
+        inner = x0 + 1 if sign > 0 else x0 + JAMB - 4
+        for y in (0, 5, 10, 15):
+            rect(img, inner, y, 3, 1, "K0")
+
+
+# Lemnos open door: a sooty passage with worn step lines, a clay threshold slab and block jambs.
+def lemnos_door_open():
+    img = canvas(DOOR_LONG, T, "K0")
+    for y in (2, 5, 8):
+        rect(img, JAMB + 2, y, DOOR_LONG - 2 * JAMB - 4, 1, "K1")
+    rect(img, JAMB, 12, DOOR_LONG - 2 * JAMB, 1, "W0")
+    rect(img, JAMB, 13, DOOR_LONG - 2 * JAMB, 2, "C1")
+    for x in range(JAMB + 9, DOOR_LONG - JAMB, 17):
+        rect(img, x, 13, 1, 2, "K0")
+    rect(img, JAMB, 15, DOOR_LONG - 2 * JAMB, 1, "K0")
+    lemnos_jambs(img)
+    return img
+
+
+LEMNOS_LEAF_W = 9
+
+
+# Lemnos shut door: bronze-plated leaves with rivet rows, a black iron strap and the red lock plate.
+def lemnos_door_shut():
+    img = canvas(DOOR_LONG, T, "K0")
+    x0, x1 = JAMB, DOOR_LONG - JAMB
+    for x in range(x0 + 1, x1 - 1, LEMNOS_LEAF_W + 1):
+        w = min(LEMNOS_LEAF_W, x1 - 1 - x)
+        rect(img, x, 1, w, 14, "C2")
+        rect(img, x, 1, w, 1, "W0")
+        rect(img, x + w - 1, 2, 1, 13, "C1")
+        for y in (3, 12):
+            for rx in range(x + 1, x + w - 1, 3):
+                px(img, rx, y, "K0")
+    rect(img, x0, 6, x1 - x0, 3, "K0")
+    rect(img, x0, 7, x1 - x0, 1, "C0")
+    lock_plate(img, DOOR_LONG // 2)
+    lemnos_jambs(img)
+    return img
+
+
+LEMNOS_MARKS = [
+    (6, 6, [".XX.", "X..X", "X..X", ".XX."]),
+    (4, 9, ["X.X"]),
+    (8, 4, ["X...", ".X..", ".XX.", "...X", "...X"]),
+    (9, 10, ["XX", "X."]),
+]
+
+LEMNOS_JOINTS = [(True, True), (True, False), (True, False), (True, False),
+                 (True, False), (True, True), (True, False), (True, False)]
+
+
+# Lemnos floor frames: black slabs with sooty joints; rare hammer dents, rivets, cracks and chips.
+def lemnos_floor_frames():
+    out = []
+    for i, (top, left) in enumerate(LEMNOS_JOINTS):
+        img = canvas(T, T, "K0")
+        if top:
+            rect(img, 0, 0, T, 1, "K1")
+        if left:
+            rect(img, 0, 0, 1, T, "K1")
+        if i >= DETAIL_FRAMES:
+            x, y, rows = LEMNOS_MARKS[i - DETAIL_FRAMES]
+            pattern(img, rows, x, y, len(rows[0]), len(rows), "K1")
+        out.append(img)
+    return out
+
+
+# Every Lemnos tile sprite by suffix: (frames, fps).
+def lemnos_frames():
+    out = {
+        "floor": (lemnos_floor_frames(), 0),
+        "wall.north": (lemnos_north_frames(), 0),
+        "wall.south": (lemnos_south_frames(), 0),
+        "wall.west": (lemnos_west_frames(), 0),
+        "wall.corner": (lemnos_corner_frames(), 0),
+        "wall.torch": (lemnos_forge_frames(), TORCH_FPS),
+    }
+    out.update({k: (v, 0) for k, v in door_set(lemnos_door_open(), lemnos_door_shut()).items()})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# Etna: raw basalt inside the volcano, columnar walls, cracked floor, fire vents
+# ---------------------------------------------------------------------------------------------
+
+# Floor cracks meet the tile edges only at these ports, so any frame lines up with any other.
+PORTS = {"n": (5, 0), "s": (5, T - 1), "w": (0, 10), "e": (T - 1, 10),
+         "n2": (12, 0), "s2": (12, T - 1), "w2": (0, 3), "e2": (T - 1, 3)}
+
+# Per frame: crack polylines (port names or points), an optional glowing segment, and vesicle pits.
+ETNA_CRACKS = [
+    ([["n", (7, 6), "e"]], None, []),
+    ([["w", (6, 11), (9, 8), "n2"]], None, []),
+    ([["n2", (11, 7), (8, 11), "s"], [(11, 7), "e"]], None, []),
+    ([["w2", (5, 5), (8, 4)]], None, []),
+    ([["w", (6, 9), (10, 10), "s2"]], ((6, 9), (10, 10)), []),
+    ([["n", (5, 6), (9, 9), "s"]], None, [(12, 4), (13, 5), (11, 6)]),
+    ([["e2", (10, 5), (4, 8), "w"]], None, [(3, 13)]),
+    ([["s", (6, 11)]], None, [(10, 5), (11, 6), (9, 7), (12, 8)]),
+]
+
+
+# Etna floor frames: brown-black basalt plates parted by sparse black cracks; one rare crack glows red.
+def etna_floor_frames():
+    out = []
+    for cracks, glow, pits in ETNA_CRACKS:
+        img = canvas(T, T, "K1")
+        for path in cracks:
+            pts = [PORTS[p] if isinstance(p, str) else p for p in path]
+            for a, b in zip(pts, pts[1:]):
+                line(img, a, b, "K0")
+        if glow:
+            p, q = glow
+            line(img, p, q, "R0")
+            px(img, (p[0] + q[0]) // 2, (p[1] + q[1]) // 2, "R1")
+        for x, y in pits:
+            px(img, x, y, "K0")
+        out.append(img)
+    return out
+
+
+# Column specs for the north face: (x of left joint, width, cap row, fracture row or None).
+ETNA_COLUMNS = [
+    [(0, 5, 2, None), (5, 6, 4, 10), (11, 5, 1, None)],
+    [(0, 6, 4, None), (6, 5, 1, 7), (11, 5, 3, None)],
+    [(0, 5, 1, 9), (5, 5, 3, None), (10, 6, 2, None)],
+    [(0, 6, 3, None), (6, 5, 2, None), (11, 5, 4, 9)],
+]
+
+ETNA_BASE_Y = 13
+CAP_H = 2
+
+
+# One prismatic basalt column: pale cap, a clay face and a dark face split by a hard edge, black joint and an optional fracture.
+def basalt_column(img, x, w, top, fracture):
+    shaft = top + 1 + CAP_H
+    lit = (w - 1) // 2 + 1
+    rect(img, x, top, 1, ETNA_BASE_Y - top, "K0")
+    rect(img, x + 1, top, w - 1, 1, "K0")
+    rect(img, x + 1, top + 1, w - 1, CAP_H, "C1")
+    rect(img, x + 1, shaft, lit - 1, ETNA_BASE_Y - shaft, "C0")
+    rect(img, x + lit, shaft, w - lit, ETNA_BASE_Y - shaft, "K1")
+    if fracture:
+        rect(img, x + 1, fracture, lit - 1, 1, "K0")
+        rect(img, x + lit, fracture + 1, w - lit, 1, "K0")
+
+
+# Etna north face: prismatic basalt columns of uneven height over a strip of black rubble.
+def etna_face(cols):
+    img = canvas(T, T, "K0")
+    for x, w, top, fr in cols:
+        basalt_column(img, x, w, top, fr)
+    rect(img, 0, ETNA_BASE_Y, T, 1, "K0")
+    rect(img, 0, ETNA_BASE_Y + 1, T, 1, "K1")
+    for x in (2, 7, 12):
+        px(img, x, ETNA_BASE_Y + 1, "K0")
+    rect(img, 0, T - 1, T, 1, "K0")
+    return img
+
+
+ETNA_SEAM = [(5, y) for y in range(6, 13)]
+SEAM_CORE = [(5, 9), (5, 10)]
+SULPHUR = [(2, 6), (3, 6), (2, 7), (11, 9), (12, 9), (11, 10)]
+
+
+# Etna north frames: four column runs, then one whose joint glows with a lava seam and one crusted with sulphur.
+def etna_north_frames():
+    out = [etna_face(c) for c in ETNA_COLUMNS]
+    seam = etna_face(ETNA_COLUMNS[0])
+    for x, y in ETNA_SEAM:
+        px(seam, x, y, "R1")
+    for x, y in SEAM_CORE:
+        px(seam, x, y, "F0")
+    out.append(seam)
+    sul = etna_face(ETNA_COLUMNS[2])
+    for x, y in SULPHUR:
+        px(sul, x, y, "V2")
+    out.append(sul)
+    return out
+
+
+# Hexagonal column tops seen from above, 16 wide; "k" joints, "b" faces, "c" lighter facet, "d" rubble.
+ETNA_TOPS = [
+    "kkkkkkkkkkkkkkkk",
+    "cccccccccccccccc",
+    "kkkkkkkkkkkkkkkk",
+    "kkcccckkkkccccck",
+    "kccccbbkkccccbbk",
+    "kcbbbbbkkcbbbbbk",
+    "kbbbbbbkkbbbbbbk",
+    "kkbbbbkkdkbbbbkk",
+    "dkkkkkkddkkkkkkd",
+    "ddkdddkddkddkddd",
+    "dddddddddddddddd",
+    "kkkkkkkkkkkkkkkk",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "dddddddddddddddd",
+    "kkkkkkkkkkkkkkkk",
+]
+
+
+# Etna south top from above: a row of hexagonal column heads behind a pale lip, over a rubble foot.
+def etna_south_top():
+    return seed.sprite(ETNA_TOPS, {"b": "C0", "c": "C1", "d": "K1"})
+
+
+# Etna south frames: the column heads with a cracked and a split variant.
+def etna_south_frames():
+    base = etna_south_top()
+    a, b = base.copy(), base.copy()
+    line(a, (3, 4), (5, 6), "K0")
+    line(b, (11, 4), (12, 7), "K0")
+    px(b, 4, 13, "K0")
+    return [base, a, b]
+
+
+# Etna west frames: the column heads turned to face the floor.
+def etna_west_frames():
+    return [turn_west(f) for f in etna_south_frames()]
+
+
+ETNA_BOULDER = [
+    "..kkkkkkkk..",
+    ".kccccccbbk.",
+    "kccccccbbbbk",
+    "kcccbbbbkbbk",
+    "kbbbbbbkbbbk",
+    "kbbbbbbbbbdk",
+    "kbbkbbbbbddk",
+    ".kbbkbbbddk.",
+    "..kkkkkkkk..",
+]
+
+
+# Etna corners: a squat boulder over rubble at NW, a boulder on the rubble foot at SW, mirrored for the east.
+def etna_corner_frames():
+    nw = etna_face(ETNA_COLUMNS[1])
+    rect(nw, 0, 0, 14, ETNA_BASE_Y, "K0")
+    stamp(nw, ETNA_BOULDER, 1, 3, {"b": "C0", "c": "C1", "d": "K1"})
+    sw = canvas(T, T, "K0")
+    tops = etna_south_top()
+    sw.paste(tops.crop((0, 11, T, T)), (0, 11))
+    stamp(sw, ETNA_BOULDER, 1, 1, {"b": "C0", "c": "C1", "d": "K1"})
+    rect(sw, 14, 0, 1, 11, "C1")
+    return [nw, mirror(nw), sw, mirror(sw)]
+
+
+VENT_MOUTH = [
+    "....kkk..kkk....",
+    "...kRRRkkRRRk...",
+    "..kRoooRRoooRk..",
+    "..kRoOOOOOOoRk..",
+    "...kRRooooRRk...",
+    "....kkRRRRkk....",
+    "......kkkk......",
+]
+
+VENT_FLAMES = [
+    [
+        "......1.........",
+        "......11...1....",
+        ".....121..11....",
+        ".....1221.1.....",
+        "....12221.......",
+        "....122221......",
+        ".....12221......",
+        "......121.......",
+    ],
+    [
+        "..........1.....",
+        "....1....11.....",
+        "....11..121.....",
+        ".....1.1221.....",
+        "......12221.....",
+        ".....122221.....",
+        "......12221.....",
+        "......121.......",
+    ],
+    [
+        "........1.......",
+        ".......11.......",
+        ".......121......",
+        "...1..1221......",
+        "...11.12221.....",
+        "....1122221.....",
+        ".....12221......",
+        "......121.......",
+    ],
+    [
+        "................",
+        "....1...........",
+        "....11...1......",
+        ".....1..121.....",
+        ".....1.12221....",
+        "......1222211...",
+        "......12221.....",
+        "......121.......",
+    ],
+]
+
+VENT_FLAME_Y = 1
+VENT_MOUTH_Y = 8
+
+
+# Etna vent frames: a jagged glowing fissure rimmed in red, and a hard-edged jet of fire that gutters.
+def etna_vent_frames():
+    out = []
+    for rows in VENT_FLAMES:
+        img = canvas(T, T)
+        fl = contour(seed.sprite(rows, {"1": "F0", "2": "F1"}))
+        img.paste(fl, (0, VENT_FLAME_Y - 1), fl)
+        stamp(img, VENT_MOUTH, 0, VENT_MOUTH_Y)
+        out.append(img)
+    return out
+
+
+# Etna door jambs: rough basalt columns with a lighter cap edge facing the opening.
+def etna_jambs(img):
+    for x0, sign in ((0, 1), (DOOR_LONG - JAMB, -1)):
+        cols = ["K0", "C0", "C0", "K1", "C1", "K0"]
+        if sign < 0:
+            cols = cols[::-1]
+        for i, k in enumerate(cols):
+            rect(img, x0 + i, 0, 1, T, k)
+        for y, dx in ((4, 1), (11, 2)):
+            line(img, (x0 + dx, y), (x0 + dx + 2, y + 1), "K0")
+
+
+# Etna open door: a cave throat with rubble lines and a lip of column heads.
+def etna_door_open():
+    img = canvas(DOOR_LONG, T, "K0")
+    for y, inset in ((2, 10), (5, 8), (8, 6)):
+        for x in range(JAMB + inset, DOOR_LONG - JAMB - inset, 7):
+            rect(img, x, y, 4, 1, "K1")
+    rect(img, JAMB, 12, DOOR_LONG - 2 * JAMB, 1, "C1")
+    rect(img, JAMB, 13, DOOR_LONG - 2 * JAMB, 2, "C0")
+    for x in range(JAMB + 4, DOOR_LONG - JAMB, 8):
+        rect(img, x, 12, 1, 3, "K0")
+    rect(img, JAMB, 15, DOOR_LONG - 2 * JAMB, 1, "K0")
+    etna_jambs(img)
+    return img
+
+
+# Etna shut door: heavy bronze bars with dark lines, two black cross straps and the red lock plate.
+def etna_door_shut():
+    img = canvas(DOOR_LONG, T, "K0")
+    x0, x1 = JAMB, DOOR_LONG - JAMB
+    for x in range(x0 + 1, x1 - 1, 5):
+        rect(img, x, 0, 4, T, "C2")
+        rect(img, x + 3, 0, 1, T, "C0")
+        rect(img, x + 1, 0, 1, T, "C1")
+    for y in (3, 11):
+        rect(img, x0, y, x1 - x0, 2, "K0")
+    lock_plate(img, DOOR_LONG // 2)
+    etna_jambs(img)
+    return img
+
+
+# Every Etna tile sprite by suffix: (frames, fps).
+def etna_frames():
+    out = {
+        "floor": (etna_floor_frames(), 0),
+        "wall.north": (etna_north_frames(), 0),
+        "wall.south": (etna_south_frames(), 0),
+        "wall.west": (etna_west_frames(), 0),
+        "wall.corner": (etna_corner_frames(), 0),
+        "wall.torch": (etna_vent_frames(), TORCH_FPS),
+    }
+    out.update({k: (v, 0) for k, v in door_set(etna_door_open(), etna_door_shut()).items()})
+    return out
+
+
+AREA_FRAMES = {"sea": sea_frames, "lemnos": lemnos_frames, "etna": etna_frames}

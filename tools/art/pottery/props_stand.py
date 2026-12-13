@@ -2,6 +2,7 @@ import math
 
 from PIL import Image
 
+from . import props_figures as figures
 from . import props_kit as kit
 from . import seed
 from .props_kit import canvas, contour, ellipse, line, poly, px, rect
@@ -9,7 +10,6 @@ from .props_kit import canvas, contour, ellipse, line, poly, px, rect
 STATUE_W, STATUE_H = 48, 80
 STEP_X, STEP_W, STEP_Y = 4, 40, 52
 DIE_X, DIE_W, DIE_Y, DIE_BOTTOM = 12, 24, 37, 55
-FIG_TOP = 2
 
 FRIEZE = {"hades": seed.MEANDER, "ocean": seed.WAVE, "forest": seed.IVY, "olympus": seed.MEANDER}
 
@@ -96,11 +96,6 @@ def _place(part, x, y):
     return lay
 
 
-# Hades: the approved black-figure Fury on her wings.
-def fury():
-    return seed.sprite(seed.STATUE[:30])
-
-
 # Olympus: the same winged figure as a slip Nike with K0 line work and a gold diadem and belt.
 def nike():
     rows = [r.replace("k", "w").replace("c", "k") for r in seed.STATUE[:30]]
@@ -161,17 +156,11 @@ def herm():
     return img
 
 
-# The four statues in area order, each on the shared pedestal.
+# The statues in the game's area order (Sea, Lemnos, Etna, Road, Olympus), each on the shared pedestal.
 def statues():
-    figs = {"hades": fury(), "ocean": column(), "forest": herm(), "olympus": nike()}
-    out = []
-    for area in kit.AREAS:
-        img = pedestal(area)
-        fig = figs[area]
-        if area == "hades":
-            fig = contour(fig, "K0")
-        img = on_die(img, fig)
-        out.append(contour(img, "K0"))
+    figs = [("ocean", column()), ("hades", figures.handmaiden()), ("hades", figures.cyclops()),
+            ("forest", herm()), ("olympus", nike())]
+    out = [contour(on_die(pedestal(area), fig), "K0") for area, fig in figs]
     return kit.checked(out, "prop.statue")
 
 

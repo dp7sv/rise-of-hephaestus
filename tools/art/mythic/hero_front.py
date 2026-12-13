@@ -1,195 +1,279 @@
-from .hero_kit import Part
+from .hero_kit import LAME, hp
 
 HEAD = """
-....122221....
-..1123333221..
-.123333333221.
-.1233332222221
-12333222222221
-1232sss22ss221
-12swwssssww221
-Ssss0ssss0SSSW
-SssssssSsssSSW
-.sssssssssSSS.
-..ssssssSSSS..
-....sSSSSS....
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRrr
+.WSSSSSWWWw.
+.S0SsSSW0Sw.
+.3sssWSSSW2.
+.32s2WW2S22.
+.3322222221.
+.322211W221.
+..3222222..
+...32221...
 """
 
 TORSO = """
-.....sSSW.....
-..eEEsSSWeeR..
-.eEEEEsWeeeeR.
-eEEEEEEeeeeeRR
-eEEEEEeeeeeRRR
-eEEEEeeeeeeRRR
-eEEEeeeeeeRRRr
-nyynnnnnnnBBbb
-eEEeEeeReeRRRr
-eEEeEeeReeRRRr
-eEeeEeRReRRRrr
-rRRRRRRRRRRrrr
+..ssssSSSSShUUuu..
+.ssssSSSSShUUUUuu.
+sssssSSSShUUUUUuut
+ssWWSSSShUUUUUuuut
+sSSSWSShUUUUUUuuut
+SSSSSShUUUUUUuUuut
+SSSSShUUUUUUUuUutt
+SSSShUUUUUUUUuUutt
+WWWhUUUUUUUUuUuutt
+ReEEEEeeeeeeeeeRRr
+hUUUuUUUUuUUUuuutt
+hUUUuUUUUuUUUuuutt
+hUUuUUUUUuUUuuuttt
+eEEeeeeeeeeeeeRRrr
 """
 
-ARM_L = """
-..Ee
-.EEe
-.RRe
-.sSS
-.sSW
-sSW.
-ynb.
-nBb.
-sSW.
-sSS.
-.SW.
+ARM_CARRY = """
+.ssS..
+sssSW.
+sSSSW.
+sSSW..
+sSSW..
+sSSW..
+sSSWsS
+.SWsSW
+..WWw.
 """
 
-ARM_R = """
-eR..
-eeR.
-eRr.
-SSW.
-SSW.
-.SSW
-.nBb
-.BBb
-.SSW
-.SWW
-.SW.
+FIST = """
+sSW
+SSW
+WWw
 """
 
-LEG_L = """
-.sSW
-.sSW
-.sSW
-.sSW
-.sSW
-.sSW
-.ynb
-.nBb
-.nBb
-.nBb
-.BBb
-.bSb
-nBBb
+ARM_HANG = """
+UUu.
+UUut
+Uuut
+tttt
+SSWw
+sSWw
+SSWw
+SSWw
+SSWw
+sSWw
+SSWw
+.WWw
 """
 
-LEG_R = """
-SSW.
-SSW.
-SSW.
-SSW.
-SSW.
-SSW.
-nBb.
-nBb.
-nBb.
-BBb.
-Bbb.
-bWb.
-BBbb
+LEG_GOOD = """
+sSSWw.
+sSSWw.
+SSSWw.
+.WSW..
+.sSWw.
+.sSWw.
+.sSWw.
+sSSWww
+cddddc
 """
 
-HEAD_XY = (17, 6)
-TORSO_XY = (17, 18)
-ARM_L_XY = (13, 19)
-ARM_R_XY = (31, 19)
-LEG_L_XY = (19, 26)
-LEG_R_XY = (25, 26)
+LEG_LAME = """
+SSSWw...
+SSSWw...
+SSSWw...
+.SSWw...
+.SSWww..
+..SSWw..
+..SSWw..
+..SSWWww
+..cddddc
+"""
+
+HEAD_XY = (18, 5)
+TORSO_XY = (15, 17)
+ARM_CARRY_XY = (11, 17)
+FIST_XY = (14, 23)
+ARM_HANG_XY = (32, 17)
+LEG_GOOD_XY = (17, 30)
+LEG_LAME_XY = (25, 30)
+HAMMER_GRIP = (15, 24)
 
 
-# Front-facing parts in their standing positions: legs, torso, head, arms.
+# Front-facing parts in their standing positions.
 def parts():
     return {
-        "leg_l": Part(LEG_L, *LEG_L_XY, sep=False, group="legs"),
-        "leg_r": Part(LEG_R, *LEG_R_XY, sep=True, group="legs"),
-        "torso": Part(TORSO, *TORSO_XY),
-        "head": Part(HEAD, *HEAD_XY),
-        "arm_l": Part(ARM_L, *ARM_L_XY),
-        "arm_r": Part(ARM_R, *ARM_R_XY),
+        "leg_good": hp(LEG_GOOD, *LEG_GOOD_XY, sep=False, group="legs"),
+        "leg_lame": hp(LEG_LAME, *LEG_LAME_XY, group="legs").recolor(LAME),
+        "torso": hp(TORSO, *TORSO_XY),
+        "head": hp(HEAD, *HEAD_XY),
+        "arm_carry": hp(ARM_CARRY, *ARM_CARRY_XY),
+        "fist": hp(FIST, *FIST_XY),
+        "arm_hang": hp(ARM_HANG, *ARM_HANG_XY),
     }
 
-
-ARM_CAST_BACK = """
-.sSS...
-sSSSW..
-.sSW...
-.ynb.E.
-.nBbeEe
-.sSeRee
-.sSsSW.
-.sSSW..
-..SW...
-"""
-
-ARM_REACH = """
-.Ee.....
-eEEe....
-eEee....
-.RsS....
-..sSSW..
-..ynbb..
-...nBBb.
-..sSSSs.
-..sSsSs.
-...S.S..
-"""
-
 ARM_RAISE = """
-.sS..
-sSSW.
-sSSW.
-.ynb.
-.nBb.
-.sSW.
-.sSW.
-.sSW.
-.eEE.
-eEEe.
-.eEe.
+.sS.
+sSSW
+SSWw
+.sSW
+.sSW
+.sSW
+sSSW
+sSSW
+sSSW
+ssSW
+sSSW
 """
 
-ARM_SWING = """
-.Ee..........
-eEEe.........
-eEee.........
-.RsSS........
-..sSSW.......
-...sSSW......
-....ynbb.....
-.....nBBb....
-......sSSW...
-......sSSW...
-.......SW....
+ARM_SMASH = """
+.ssS..
+sssSW.
+sSSSW.
+.sSSSW
+..sSSW
+..sSSW
+...sSW
 """
 
-HEAD_JOY = """
-....122221....
-..1123333221..
-.123333333221.
-.1233332222221
-12333222222221
-1232sss22ss221
-12ss0ssss0sS21
-Ss0s0ss0s0SSSW
-SssssssSsssSSW
-.sssWssssWSSS.
-..sssRRRRSSS..
-....sSRRSS....
+ARM_CAST_UP = """
+.....sSs.
+....sSSSW
+.....SSW.
+.....sSW.
+.....sSW.
+.....sSW.
+.....sSW.
+UUu..sSW.
+UUutsSSW.
+UuusSSWW.
+tttSSWWw.
+...WWWw..
 """
 
-ARM_V = """
+ARM_CAST_OUT = """
+UUu.....
+UUut....
+Uuut....
+ttSSW...
+.sSSSW..
+..sSSSW.
+...sSSW.
+....sSSW
+...sSSSW
+...SsSsW
+....S.S.
+"""
+
+ARM_UP_BARE = """
 sS....
 sSS...
 sSW...
-ynb...
-.nBb..
+.sSW..
+.sSW..
 .sSW..
 ..sSW.
 ..sSW.
+..sSSW
+..ssSW
 ...sSW
-...eEE
-...eEe
-..eEEe
-..eEe.
 """
+
+ARM_UP_DRAPED = """
+....Ss
+...SSW
+...SWw
+..SSW.
+..SSW.
+..SSW.
+.SSW..
+.SSW..
+UUUW..
+UUuu..
+Uuut..
+"""
+
+HEAD_JOY = """
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRrr
+.WSSSSSWWWw.
+.S1SsSSW1Sw.
+.3sssWSSSW2.
+.32s2WW2S22.
+.332rrrr221.
+.322rEEr221.
+..32rrr22..
+...32221...
+"""
+
+HEAD_BARE = """
+....3232....
+..23232323..
+.2323232322.
+.3232323232.
+.2SSSSSSSS2.
+.WSSSSSWWWw.
+.S1WsSSW1Ww.
+.3sssWSSSW2.
+.32s2WW2S22.
+.3322222221.
+.322211W221.
+..3222222..
+...32221...
+"""
+
+CAP = """
+...rReeRr...
+.rReEEEeeRr.
+rReEEEEeeeRr
+rReEeeeeeeRr
+rrRRRRRRRRrr
+"""
+
+SEAT = """
+nnnnnnnnnnnnnnnB
+BnBBBBBBBBBBBBBb
+BygBBBBBBBBBBygb
+BggBBBBBBBBBBggb
+bbbbbbbbbbbbbbbb
+"""
+
+SHINS = """
+sSSSs..sSSWs
+sSSWw..sSSWw
+.sSWw...SSWw
+.sSWw...SSWw
+sSSWww.SSWWww
+cddddc.cddddc
+"""
+
+ARM_REST = """
+UUu.
+UUut
+Uuut
+tttt
+SSWw
+sSWw
+SSWw
+SSWw
+.SSWw
+.sSWw
+.SWWw
+"""
+
+ARM_RAISE_XY = (12, 10)
+ARM_SMASH_XY = (11, 17)
+ARM_CAST_UP_XY = (32, 10)
+ARM_CAST_OUT_XY = (32, 17)
+ARM_UP_BARE_XY = (10, 7)
+ARM_UP_DRAPED_XY = (32, 7)
+CAST_SPARK = (40, 29)
+RAISE_GRIP = (13, 11)
+SMASH_GRIP = (17, 26)
+SEAT_XY = (16, 29)
+SHINS_XY = (18, 33)
+SEAT_DY = 3
+HUB = (12, 33)

@@ -16,6 +16,8 @@ ORB_FPS = 6
 PORTAL_FPS = 10
 HEART_FPS = 3
 COIN_FPS = 8
+# Sprite key of each drawn flame bolt, in FireType order.
+SHOT_NAMES = {"phlegethon": "forge", "lethe": "quench", "acheron": "temper"}
 
 
 # Raise if a frame uses colours outside the palette (EXTRA allowed for the neutral sprites); returns the frames.
@@ -41,7 +43,7 @@ def build(out_dir):
         sheet.add(name, checked(name, frames), fps=fps)
 
     for kind in FLAMES:
-        add(f"shot.{kind}", [shots.bolt(kind, f) for f in range(shots.SHOT_FRAMES)], SHOT_FPS)
+        add(f"shot.{SHOT_NAMES[kind]}", [shots.bolt(kind, f) for f in range(shots.SHOT_FRAMES)], SHOT_FPS)
     greys = (EXTRA["Q0"], EXTRA["Q1"], EXTRA["Q2"])
     add("shot.orb", [fx.orb(b, greys) for b in (0, 1)], ORB_FPS)
     add("shot.spike", shots.spike())

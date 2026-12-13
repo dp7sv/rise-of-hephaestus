@@ -15,6 +15,8 @@ CHARS = {
     "c": "C0", "C": "C1", "h": "H0", "H": "H1", "k": "P0", "K": "P1", "N": "N1", "g": "N0",
 }
 LIGHT = (-0.5, -0.62, 0.6)
+SEAM = {"F2": "B1", "B2": "B0", "B1": "B0", "B0": "K2", "K2": "K1", "K1": "K1"}
+RIVET = {"F2": "F2", "B2": "F2", "B1": "B2", "B0": "B1", "K2": "B0", "K1": "B0"}
 
 
 # Key grid (rows of keys, None transparent) from ASCII rows using CHARS plus optional overrides.
@@ -66,6 +68,21 @@ def ellipse(cv, cx, cy, rx, ry, fn):
             nx, ny = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
             if nx * nx + ny * ny <= 1.0:
                 k = fn(nx, ny, x, y) if callable(fn) else fn
+                if k:
+                    cv.set(x, y, k)
+
+
+# Fill an ellipse rotated by deg (counter-clockwise on screen); fn(u, w, x, y) gets local unit coordinates, u along the long axis.
+def oval(cv, cx, cy, rx, ry, deg, fn):
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    r = int(max(rx, ry)) + 2
+    for y in range(int(cy) - r, int(cy) + r + 1):
+        for x in range(int(cx) - r, int(cx) + r + 1):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            u, w = (dx * ca - dy * sa) / rx, (dx * sa + dy * ca) / ry
+            if u * u + w * w <= 1.0:
+                k = fn(u, w, x, y) if callable(fn) else fn
                 if k:
                     cv.set(x, y, k)
 
@@ -139,3 +156,35 @@ def moved(cv, dx, dy):
     out = new(cv.w, cv.h)
     out.blit(cv.px, dx, dy)
     return out
+
+
+# Distance from p to segment ab, the segment parameter t and the signed side.
+def seg(p, a, b):
+    ax, ay = b[0] - a[0], b[1] - a[1]
+    ln2 = ax * ax + ay * ay or 1.0
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / ln2))
+    qx, qy = a[0] + ax * t, a[1] + ay * t
+    side = ((p[0] - a[0]) * ay - (p[1] - a[1]) * ax) / math.sqrt(ln2)
+    return math.hypot(p[0] - qx, p[1] - qy), t, side
+
+
+# A shaded plate tube from a to b of radius r, with seam rings at fractions seams and a rivet on each.
+def tube(cv, a, b, r, bands, seams=(), seam=None, rivet=None):
+    seam, rivet = seam or SEAM, rivet or RIVET
+    ln = math.dist(a, b) or 1.0
+    tx, ty = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+    pts = {}
+    for y in range(int(min(a[1], b[1]) - r) - 1, int(max(a[1], b[1]) + r) + 2):
+        for x in range(int(min(a[0], b[0]) - r) - 1, int(max(a[0], b[0]) + r) + 2):
+            d, t, side = seg((x + 0.5, y + 0.5), a, b)
+            if d > r or t <= 0.0 and d > r * 0.8 or t >= 1.0 and d > r * 0.8:
+                continue
+            c = max(-1.0, min(1.0, side / r))
+            nx, ny = ty * c, -tx * c
+            k = band(lam(nx, ny), bands)
+            for s in seams:
+                if abs(t * ln - s * ln) < 0.5:
+                    k = rivet.get(k, k) if abs(c) < 0.35 else seam.get(k, k)
+            pts[(x, y)] = k
+    for (x, y), k in pts.items():
+        cv.set(x, y, k)

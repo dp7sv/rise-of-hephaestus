@@ -172,8 +172,8 @@ def boulder(seed, ramp, bias=0.0):
     return lay.render()
 
 
-# Hades rock: dark basalt split by a glowing ember crack.
-def rock_hades():
+# Lemnos rock: soot-dark stone split by a glowing ember crack.
+def rock_lemnos():
     cv = boulder(71, ["K1", "K2", "K3", "K4", "K5"])
     rng = random.Random(3)
     pts = [(17, 8), (18, 9), (18, 10), (19, 11), (20, 12), (20, 13), (21, 14), (21, 15), (20, 16), (21, 17), (22, 18),
@@ -192,7 +192,7 @@ def rock_hades():
     return cv
 
 
-# Ocean rock: wet teal rock with barnacles, weed at the foot and a few wet glints.
+# Sea Cave rock: wet teal rock with barnacles, weed at the foot and a few wet glints.
 def rock_ocean():
     cv = boulder(72, ["T0", "T1", "T2", "T3"])
     for x, y in ((12, 10), (16, 7), (26, 9), (9, 15)):
@@ -216,7 +216,7 @@ def rock_ocean():
     return cv
 
 
-# Forest rock: grey stone capped with moss.
+# Road rock: grey stone capped with moss.
 def rock_forest():
     cv = boulder(73, ["K2", "K3", "K4", "K5", "K6"])
     for y in range(ROCK_H):
@@ -276,9 +276,7 @@ def rock_olympus():
     return cv
 
 
-# prop.rock: four boulders in area order.
-def rocks():
-    return [kit.finish(f(), "prop.rock") for f in (rock_hades, rock_ocean, rock_forest, rock_olympus)]
+
 
 
 SHOOT = [

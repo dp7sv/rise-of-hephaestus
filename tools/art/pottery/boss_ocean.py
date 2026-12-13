@@ -21,41 +21,42 @@ RINGS = [
 ]
 CREST_FACE, CREST_TOP, LIP_END, LIP_LOW, BASE = 0.45, 0.82, 0.62, 0.55, 0.1
 
-SCYLLA = 128
-HEAD_AT = (57, 24)
-NECK_BOX = (62, 40, 6, 8)
-TORSO = [(53, 47), (75, 47), (75, 55), (72, 64), (71, 80), (57, 80), (56, 64), (53, 55)]
-NECKLINE = [(52, 46), (76, 46), (76, 49), (74, 51), (64, 55), (54, 51), (52, 49)]
-HAIR = [(57, 36), (62, 38), (58, 52), (55, 62), (48, 60), (50, 48)]
-FOLDS = (60, 64, 68)
-FOLD_TOP, GIRDLE_Y = 58, 76
-SKIRT = [(55, 80), (73, 80), (79, 90), (49, 90)]
-SKIRT_FOLDS = (54, 59, 64, 69, 74)
-GIRDLE_X, GIRDLE_W = 56, 16
-CHEST_LINE = [(54, 51), (64, 55), (74, 51)]
-ARM_R = 1.8
-# Shoulder, elbow, hand (x, y) for the left arm; the right arm mirrors it.
-ARM_IDLE = [(52, 49), (44, 63), (56, 74)]
-ARM_UP = [(52, 49), (40, 42), (34, 32)]
-NECK_R0, NECK_R1 = 4.2, 3.0
-# Hounds: neck base, idle head joint, attack head joint, facing, colours, drawn in front of the coil.
-DOGS = [
-    ((58, 86), (36, 70), (24, 54), -1, G.BLACK_HOUND, False),
-    ((70, 86), (92, 70), (104, 54), 1, G.CLAY_HOUND, False),
-    ((54, 87), (28, 88), (19, 82), -1, G.CLAY_HOUND, True),
-    ((74, 87), (100, 88), (109, 82), 1, G.BLACK_HOUND, True),
-    ((60, 91), (40, 104), (28, 106), -1, G.BLACK_HOUND, True),
-    ((68, 91), (88, 104), (100, 106), 1, G.CLAY_HOUND, True),
-]
-TAIL_BACK = [(62, 100), (36, 100), (16, 76), (30, 42)]
-TAIL_BACK_R = (6.5, 3.0)
-TRUNK = [(57, 86), (71, 86), (74, 128), (54, 128)]
-HUMPS = [[(10, 134), (16, 98), (42, 98), (48, 134)], [(80, 134), (86, 98), (112, 98), (118, 134)]]
-HUMP_R = 5.0
-FIN_AT = (24, 28)
+KETOS = 128
+SCALE_TILE = ["X.......", ".X.....X", "..XXXXX.", "........"]
+SCALES = SCALE_TILE + [r[4:] + r[:4] for r in SCALE_TILE]
+BELLY_OFF, BELLY_R, VENT_STEP = 0.62, 0.45, 4.0
+CREST_H, CREST_STEP, CREST_LEAN = 8, 7.0, 4.0
 FOAM_Y, FOAM_REACH, FOAM_PHASE = 119, 3, 3
-SCALE_TILE = ["X.....", ".X...X", "..XXX.", "......"]
-SCALES = SCALE_TILE + [r[3:] + r[:3] for r in SCALE_TILE]
+
+HEAD_W, HEAD_H = 72, 64
+HINGE = (24, 32)
+UPPER_LEN, LOWER_LEN = 28, 24
+# Jaw outlines in jaw space: x along the jaw from the hinge, y away from the mouth line (negative is up).
+UPPER = [(-6, -10), (4, -8), (UPPER_LEN - 6, -5), (UPPER_LEN - 3, -7), (UPPER_LEN, -7), (UPPER_LEN + 1, -4),
+         (UPPER_LEN, 0), (0, 0)]
+LOWER = [(0, 0), (LOWER_LEN, 0), (LOWER_LEN, 2), (LOWER_LEN - 6, 3), (4, 6), (-6, 8)]
+NOSTRIL = (UPPER_LEN - 3, -4)
+MUZZLE = [(2, -4), (UPPER_LEN - 12, -3)]
+TOOTH_FROM, TOOTH_STEP, TOOTH_LEN, TOOTH_SHUT = 6, 4, 3, 2
+BEARD = [(-5, 5), (14, 5), (11, 8), (5, 14), (1, 17), (-3, 11)]
+BEARD_LINES = [[(1, 7), (1, 14)], [(5, 7), (4, 12)], [(9, 7), (7, 10)]]
+SPIT = (12, 3.5)
+GAPE_MIN = 0.05
+
+NECK_R = (11.0, 6.5)
+TAIL_R = (6.0, 3.5)
+HUMP_R = (6.5, 6.5)
+TAIL_FIN_AT = (0, -12)
+FLIPPER_AT = (58, 96)
+# Pose: neck control points ending at the head joint, jaw angles (radians, up and down), hump and tail offsets.
+POSES = {
+    "idle0": ([(56, 134), (60, 100), (22, 84), (44, 50)], 0.0, 0.0, 0, 0),
+    "idle1": ([(56, 134), (60, 100), (24, 84), (47, 51)], 0.16, 0.2, 1, 1),
+    "attack0": ([(56, 134), (58, 100), (14, 82), (36, 38)], 0.55, 0.35, 1, -1),
+    "attack1": ([(56, 134), (58, 100), (20, 80), (44, 36)], 0.7, 0.45, 0, -2),
+}
+HUMP = [(74, 134), (78, 84), (120, 84), (124, 134)]
+TAIL = [(30, 134), (24, 106), (2, 110), (10, 84)]
 
 
 # True if the point (t along one crest period, d up from the band's base) lies in a breaking-wave crest.
@@ -131,165 +132,161 @@ def charybdis():
     return [chary_frame(f / CHARY_FRAMES) for f in range(CHARY_FRAMES)]
 
 
-# Back half of the fish tail rising behind her to a forked fin.
-def tail_back():
-    img = kit.new(SCYLLA, SCYLLA)
-    kit.tube(img, TAIL_BACK, *TAIL_BACK_R, "S2")
-    kit.pattern_on(img, SCALES, "S2", "K0")
-    fin = kit.g(G.FIN)
-    kit.put(img, fin, *FIN_AT)
+# Point at distance d along the normal of ctrl at t, on the given side (+1 is left of the direction of travel).
+def off(ctrl, t, d, side):
+    x, y = kit.bez(ctrl, t)
+    tx, ty = kit.bez_tan(ctrl, t)
+    return x - ty * d * side, y + tx * d * side
+
+
+# Serpent body along ctrl: clay tube, slip belly on `side` with optional ventral lines, clay scales; inked.
+def serpent(ctrl, r0, r1, side, scale_ox=0, vents=True):
+    img = kit.new(KETOS, KETOS)
+    kit.tube(img, ctrl, r0, r1, "C1")
+    belly = kit.new(KETOS, KETOS)
+    n = 120
+    for i in range(n + 1):
+        t = i / n
+        r = r0 + (r1 - r0) * t
+        x, y = off(ctrl, t, r * BELLY_OFF, side)
+        kit.disc(belly, x, y, r * BELLY_R, "W0")
+    img.alpha_composite(kit.clip(belly, img))
+    kit.pattern_on(img, SCALES, "C1", "K0", ox=scale_ox)
+    kit.seam(img, "C1", "W0")
+    length = sum(math.dist(ctrl[i], ctrl[i + 1]) for i in range(3))
+    steps = int(length / VENT_STEP) if vents else 0
+    lines = kit.new(KETOS, KETOS)
+    for i in range(1, steps):
+        t = i / steps
+        r = r0 + (r1 - r0) * t
+        kit.line(lines, [off(ctrl, t, r * (BELLY_OFF - BELLY_R) + 1, side), off(ctrl, t, r + 1, side)], "K0")
+    img.alpha_composite(kit.clip(kit.clip(lines, img), belly))
     return kit.ink(img)
 
 
-# Trunk of the fish body under the skirt and two coils humping above the waterline.
-def tail_front():
-    img = kit.new(SCYLLA, SCYLLA)
-    for ctrl in HUMPS:
-        kit.tube(img, ctrl, HUMP_R, HUMP_R, "S2")
-    kit.pattern_on(img, SCALES, "S2", "K0", ox=2)
-    for ctrl in HUMPS:
-        kit.bez_line(img, [(x, y + 4) for x, y in ctrl], "S1", 0.1, 0.9)
-    trunk = kit.new(SCYLLA, SCYLLA)
-    kit.poly(trunk, TRUNK, "S2")
-    kit.pattern_on(trunk, SCALES, "S2", "K0", ox=1)
-    out = kit.ink(img)
-    out.alpha_composite(kit.ink(trunk))
+# Spiny red frill along the outer side of ctrl between t0 and t1, with a K0 ray to every spine; inked.
+def frill(ctrl, r0, r1, side, t0, t1):
+    img = kit.new(KETOS, KETOS)
+    length = sum(math.dist(ctrl[i], ctrl[i + 1]) for i in range(3)) * (t1 - t0)
+    spines = max(2, int(length / CREST_STEP))
+    base, edge, rays = [], [], []
+    for i in range(spines * 2 + 1):
+        t = t0 + (t1 - t0) * i / (spines * 2)
+        r = r0 + (r1 - r0) * t
+        tx, ty = kit.bez_tan(ctrl, t)
+        b = off(ctrl, t, -(r - 2), side)
+        base.append(b)
+        if i % 2:
+            p = off(ctrl, t, -(r + CREST_H), side)
+            tip = (p[0] - tx * CREST_LEAN, p[1] - ty * CREST_LEAN)
+            edge.append(tip)
+            rays.append((b, tip))
+        else:
+            edge.append(off(ctrl, t, -(r + 1), side))
+    kit.poly(img, base + edge[::-1], "R1")
+    for b, tip in rays:
+        kit.line(img, [b, tip], "K0")
+    return kit.ink(img)
+
+
+# Rotate the jaw-space points by angle a and move them to the hinge.
+def jaw_pts(pts, a):
+    c, s = math.cos(a), math.sin(a)
+    return [(HINGE[0] + x * c - y * s, HINGE[1] + x * s + y * c) for x, y in pts]
+
+
+# Ketos head: skull grid, toothed jaws opened by up and down angles, beard under the jaw, optional spit in the gape.
+def head(up, down, spit=False):
+    img = kit.new(HEAD_W, HEAD_H)
+    upper, lower = jaw_pts(UPPER, -up), jaw_pts(LOWER, down)
+    tip_u, tip_l = upper[6], lower[1]
+    kit.poly(img, jaw_pts(BEARD, down), "K0")
+    for ln in BEARD_LINES:
+        kit.line(img, jaw_pts(ln, down), "C1")
+    kit.poly(img, lower, "C1")
+    kit.poly(img, upper, "C1")
+    gape = up + down > GAPE_MIN
+    if gape:
+        kit.poly(img, [HINGE, tip_u, tip_l], "R1")
+        kit.poly(img, [HINGE, jaw_pts([(LOWER_LEN - 6, -1)], down)[0], jaw_pts([(4, -3)], down)[0]], "R0")
+        if spit:
+            kit.disc(img, *jaw_pts([(SPIT[0], 0)], (down - up) / 2)[0], SPIT[1], "S2")
+    kit.line(img, [HINGE, tip_u], "K0")
+    kit.line(img, [HINGE, tip_l], "K0")
+    tooth = TOOTH_LEN if gape else TOOTH_SHUT
+    for d in range(TOOTH_FROM, LOWER_LEN - 1, TOOTH_STEP):
+        kit.poly(img, jaw_pts([(d - 1, 0), (d + 1, 0), (d, -tooth)], down), "W0")
+    for d in range(TOOTH_FROM + TOOTH_STEP // 2, UPPER_LEN - 2, TOOTH_STEP):
+        kit.poly(img, jaw_pts([(d - 1, 0), (d + 1, 0), (d, tooth)], -up), "W0")
+    style.px(img, *[round(v) for v in jaw_pts([NOSTRIL], -up)[0]], "K0")
+    kit.line(img, jaw_pts(MUZZLE, -up), "K0")
+    sx, sy = G.SKULL_HINGE
+    kit.put(img, kit.g(G.SKULL), HINGE[0] - sx, HINGE[1] - sy)
+    return kit.ink(img)
+
+
+# Top-left corner of the head canvas for a neck ending at joint.
+def head_at(joint):
+    nx, ny = G.SKULL_NECK
+    sx, sy = G.SKULL_HINGE
+    return joint[0] - (HINGE[0] - sx + nx), joint[1] - (HINGE[1] - sy + ny)
+
+
+# Coil humping out of the water and the tail rising behind with its forked fin.
+def coils(hump_dy, tail_dx):
+    out = kit.new(KETOS, KETOS)
+    tail = [(x + tail_dx * (i > 1), y) for i, (x, y) in enumerate(TAIL)]
+    out.alpha_composite(frill(tail, *TAIL_R, 1, 0.25, 0.85))
+    out.alpha_composite(serpent(tail, *TAIL_R, 1))
+    fin = kit.ink(kit.g(G.TAIL_FIN))
+    end = tail[3]
+    kit.put(out, fin, end[0] - fin.width // 2 + TAIL_FIN_AT[0], end[1] + TAIL_FIN_AT[1])
+    hump = [(x, y + hump_dy) for x, y in HUMP]
+    out.alpha_composite(frill(hump, *HUMP_R, 1, 0.2, 0.8))
+    out.alpha_composite(serpent(hump, *HUMP_R, 1, scale_ox=2, vents=False))
     return out
 
 
-# One arm from shoulder through elbow to hand, as a slip limb with a hand grid at the end.
-def arm(img, pts, hand, flip):
-    for a, b in zip(pts, pts[1:]):
-        n = int(math.dist(a, b) * 2) + 1
-        for i in range(n + 1):
-            t = i / n
-            kit.disc(img, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ARM_R, "W0")
-    h = kit.g(hand)
-    if flip:
-        h = h.transpose(0)
-    kit.put(img, h, pts[-1][0] - h.width // 2, pts[-1][1] - h.height // 2)
-
-
-# Mirror a point about the cell's centre line.
-def mx(p):
-    return (SCYLLA - 1 - p[0], p[1])
-
-
-# The woman: hair, torso with red bodice, girdle, arms (raised in the attack) and head.
-def woman(attack, bob=0):
-    img = kit.new(SCYLLA, SCYLLA)
-    kit.poly(img, [(x, y + bob) for x, y in HAIR], "K0")
-    kit.poly(img, [mx((x, y + bob)) for x, y in HAIR[2:5]] + [mx((60, 40 + bob))], "K0")
-    pts = ARM_UP if attack else ARM_IDLE
-    hand = G.HAND_UP if attack else G.HAND_HIP
-    body = kit.new(SCYLLA, SCYLLA)
-    kit.poly(body, [(x, y + bob) for x, y in TORSO], "R1")
-    kit.poly(body, [(x, y + bob) for x, y in NECKLINE], "W0")
-    style.rect(body, NECK_BOX[0], NECK_BOX[1] + bob, NECK_BOX[2], NECK_BOX[3], "W0")
-    for fx in FOLDS:
-        style.rect(body, fx, FOLD_TOP + bob, 1, GIRDLE_Y - FOLD_TOP, "K0")
-    gy = GIRDLE_Y + bob
-    style.rect(body, GIRDLE_X, gy, GIRDLE_W, 4, "K0")
-    style.rect(body, GIRDLE_X, gy + 1, GIRDLE_W, 2, "W0")
-    style.pattern(body, ["X."], GIRDLE_X + 1, gy + 1, GIRDLE_W - 2, 2, "K0")
-    kit.line(body, [(x, y + bob) for x, y in CHEST_LINE], "K0")
-    kit.put(body, kit.g(G.WOMAN_HEAD), HEAD_AT[0], HEAD_AT[1] + bob)
-    img = kit.ink(img)
-    img.alpha_composite(kit.ink(body))
-    arms = kit.new(SCYLLA, SCYLLA)
-    arm(arms, [(x, y + bob) for x, y in pts], hand, False)
-    arm(arms, [mx((x, y + bob)) for x, y in pts], hand, True)
-    img.alpha_composite(kit.ink(arms))
-    return img
-
-
-# One hound: a tapering neck from base to head joint and the head at its end, facing out.
-def hound(base, joint, face, colours, jaws_open):
-    img = kit.new(SCYLLA, SCYLLA)
-    body = colours["x"]
-    c1 = (base[0] + face * 4, base[1] + 4)
-    c2 = (joint[0] - face * 10, joint[1] + 4)
-    kit.tube(img, [base, c1, c2, joint], NECK_R0, NECK_R1, body)
-    kit.bez_line(img, [base, c1, c2, joint], colours["l"], 0.35, 0.9)
-    head = kit.g(G.DOG_OPEN if jaws_open else G.DOG_SHUT, colours)
-    nx, ny = G.DOG_NECK
-    if face < 0:
-        head = head.transpose(0)
-        nx = head.width - 1 - nx
-    kit.put(img, head, joint[0] - nx, joint[1] - ny)
-    return kit.ink(img)
-
-
-# Short red skirt over the roots of the hounds' necks: folds, a slip hem with a dot row, scalloped edge.
-def skirt(bob=0):
-    img = kit.new(SCYLLA, SCYLLA)
-    kit.poly(img, [(x, y + bob) for x, y in SKIRT], "R1")
-    top, y = SKIRT[0][1] + bob, SKIRT[2][1] + bob
-    x0, w = SKIRT[3][0], SKIRT[2][0] - SKIRT[3][0] + 1
-    mid = (SKIRT[0][0] + SKIRT[1][0]) / 2
-    for fx in SKIRT_FOLDS:
-        kit.line(img, [(fx + (fx - mid) * 0.1, top + 1), (fx + (fx - mid) * 0.4, y - 4)], "K0")
-    style.rect(img, x0, y - 3, w, 1, "K0")
-    style.rect(img, x0, y - 2, w, 3, "W0")
-    style.pattern(img, ["X."], x0 + 1, y - 1, w - 2, 1, "K0")
-    for x in range(x0, x0 + w, 3):
-        style.rect(img, x, y + 1, 2, 1, "W0")
-    return kit.ink(img)
-
-
-# Foam along the waterline under every column the body reaches: a sea band with a slip wave scroll.
-def foam(body):
-    img = kit.new(SCYLLA, SCYLLA)
-    a = body.getchannel("A").load()
-    xs = [x for x in range(SCYLLA) if any(a[x, y] for y in range(FOAM_Y, SCYLLA))]
-    lo, hi = max(1, xs[0] - FOAM_REACH), min(SCYLLA - 2, xs[-1] + FOAM_REACH)
-    tile = seed.WAVE
-    for x in range(lo, hi + 1):
-        u = (x + FOAM_PHASE) % len(tile[0])
-        top = min(j for j in range(len(tile)) if tile[j][u] == "X")
-        for j in range(top, SCYLLA - FOAM_Y):
-            style.px(img, x, FOAM_Y + j, "W0" if j < len(tile) and tile[j][u] == "X" else "S1")
-    return kit.ink(img)
-
-
-# One Scylla frame: heads at their idle or lunge joints nudged by sway, jaws and arms set by attack.
-def scylla_frame(attack, sway, bob=0):
-    out = kit.new(SCYLLA, SCYLLA)
-    out.alpha_composite(tail_back())
-    dogs = []
-    for i, (base, idle_at, lunge_at, face, colours, front) in enumerate(DOGS):
-        j = lunge_at if attack else idle_at
-        dx, dy = sway[i]
-        dogs.append((front, hound((base[0], base[1] + bob), (j[0] + dx, j[1] + dy + bob), face, colours, attack)))
-    for front, d in dogs:
-        if not front:
-            out.alpha_composite(d)
-    out.alpha_composite(woman(attack, bob))
-    out.alpha_composite(tail_front())
-    for front, d in dogs:
-        if front:
-            out.alpha_composite(d)
-    out.alpha_composite(skirt(bob))
+# One Ketos frame in the named pose.
+def ketos_frame(pose, spit=False):
+    neck, up, down, hump_dy, tail_dx = POSES[pose]
+    out = coils(hump_dy, tail_dx)
+    out.alpha_composite(frill(neck, *NECK_R, 1, 0.12, 0.92))
+    out.alpha_composite(serpent(neck, *NECK_R, 1, scale_ox=1))
+    kit.put(out, kit.ink(kit.g(G.FLIPPER)), *FLIPPER_AT)
+    kit.put(out, head(up, down, spit), *head_at(neck[3]))
     out.alpha_composite(foam(out))
     return out
 
 
-# Scylla's idle (heads sway) and attack (heads lunge, jaws wide, arms raised) frames.
-def scylla():
-    still = [(0, 0)] * len(DOGS)
-    sway = [(1, -2), (-1, -2), (-1, 1), (1, 1), (0, -1), (0, -1)]
-    lunge = [(-2, -1), (2, -1), (-1, -1), (1, -1), (-2, 1), (2, 1)]
-    idle = [scylla_frame(False, still), scylla_frame(False, sway, bob=1)]
-    attack = [scylla_frame(True, still), scylla_frame(True, lunge)]
+# Ketos idle (head sways, jaws part a little) and attack (neck reared, jaws wide, spit gathering) frames.
+def ketos():
+    idle = [ketos_frame("idle0"), ketos_frame("idle1")]
+    attack = [ketos_frame("attack0"), ketos_frame("attack1", spit=True)]
     return idle, attack
 
 
-# Add the Ocean bosses to the boss_ocean sheet.
+# Foam along the waterline under every column the body reaches: a sea band with a slip wave scroll.
+def foam(body):
+    img = kit.new(KETOS, KETOS)
+    a = body.getchannel("A").load()
+    xs = [x for x in range(KETOS) if any(a[x, y] for y in range(FOAM_Y, KETOS))]
+    lo, hi = max(1, xs[0] - FOAM_REACH), min(KETOS - 2, xs[-1] + FOAM_REACH)
+    tile = seed.WAVE
+    for x in range(lo, hi + 1):
+        u = (x + FOAM_PHASE) % len(tile[0])
+        top = min(j for j in range(len(tile)) if tile[j][u] == "X")
+        for j in range(top, KETOS - FOAM_Y):
+            style.px(img, x, FOAM_Y + j, "W0" if j < len(tile) and tile[j][u] == "X" else "S1")
+    return kit.ink(img)
+
+
+# Add Ketos and the whirlpool to the boss_ocean sheet.
 def build(out_dir):
     sheet = Sheet()
-    idle, attack = scylla()
+    idle, attack = ketos()
     spin = charybdis()
-    for name, frames, fps in (("scylla.idle", idle, 3), ("scylla.attack", attack, 4), ("charybdis.spin", spin, 8)):
+    for name, frames, fps in (("ketos.idle", idle, 3), ("ketos.attack", attack, 4), ("whirlpool.spin", spin, 8)):
         for i, f in enumerate(frames):
             kit.check(f, f"{name}[{i}]")
         sheet.add(name, frames, fps=fps)

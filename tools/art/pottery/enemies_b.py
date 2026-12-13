@@ -1,6 +1,7 @@
 from hhart.atlas import Sheet
 
 from . import enemies_b_bird as bird
+from . import enemies_b_bull as bull
 from . import enemies_b_kit as kit
 from . import enemies_b_nymph as nymph
 from . import enemies_b_sea as sea
@@ -25,6 +26,9 @@ def build(out_dir):
     sheet.add("tripod.roll", _imgs("tripod.roll", [tri.tripod("roll", i) for i in range(4)]), fps=8)
     sheet.add("tripod.plant", _imgs("tripod.plant", [tri.tripod("plant", i) for i in range(2)]), fps=6)
     sheet.add("tripod.exposed", _imgs("tripod.exposed", [tri.tripod("exposed")]), fps=0)
+    sheet.add("bull.walk", _imgs("bull.walk", [bull.walk(i) for i in range(4)]), fps=8)
+    sheet.add("bull.charge", _imgs("bull.charge", [bull.charge(i) for i in range(2)]), fps=10)
+    sheet.add("bull.breath", _imgs("bull.breath", [bull.breath(i) for i in range(2)]), fps=6)
     sheet.add("jelly.pulse", _imgs("jelly.pulse", [sea.jelly(i) for i in range(4)]), fps=6)
     sheet.add("bird.fly", _imgs("bird.fly", [dark_glaze(bird.fly(i), BIRD_BODY) for i in range(4)]), fps=10)
     sheet.add("bird.dive", _imgs("bird.dive", [dark_glaze(bird.dive(), BIRD_BODY)]), fps=0)

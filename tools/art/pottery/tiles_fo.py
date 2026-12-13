@@ -2,7 +2,7 @@ from hhart import atlas
 
 from . import tiles_fo_forest, tiles_fo_olympus
 
-AREAS = (("forest", tiles_fo_forest), ("olympus", tiles_fo_olympus))
+AREAS = (("road", tiles_fo_forest), ("olympus", tiles_fo_olympus))
 
 
 # Room tiles, doors, decals and emblems of the Forest and Olympus into the tiles_fo sheet.

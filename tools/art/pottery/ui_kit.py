@@ -124,15 +124,6 @@ RAYS = [
     "XXXXXXXXXXXXXXXX",
 ]
 
-TONGUES = [
-    "XXXXXXXX",
-    "X.XXXX.X",
-    "X.XXXX.X",
-    "X.XXXX.X",
-    "X..XX..X",
-    "XX....XX",
-]
-
 
 # A pattern band: fg ornament on a ground key between rules of rule key, rules height r.
 def band(img, rows, y, fg, ground, rule="K0", r=1, x=0, w=W, ox=0):
