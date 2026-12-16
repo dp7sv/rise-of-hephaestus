@@ -195,3 +195,16 @@ Bronze Bull were added. What changed in the rewrite and why:
   Spartos on the Road and Olympus and a bronze automaton on Lemnos and Etna, the wasp a bird of
   Ares, the nymph a Nephele and the urchin a tripod (still a sea urchin in the Sea Cave). Hermes
   keeps the shops.
+
+## Licence
+
+Copyright (C) 2026 dp7sv.
+
+The Rise of Hephaestus is free software: you can redistribute it and modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3 of
+the License or (at your option) any later version. It comes with no warranty. The full text is in
+[LICENSE](LICENSE). This covers the code, the art and the scripts that draw it, and the music and
+sound.
+
+The two fonts in `resources/fonts` are not mine and stay under the SIL Open Font License; their
+notices sit beside them.

@@ -14,6 +14,11 @@
     image-rendering: pixelated;
     outline: none;
   }
+  #source {
+    position: fixed; right: 6px; bottom: 4px;
+    color: #c9b27a; font: 11px monospace; text-decoration: none; opacity: 0.4;
+  }
+  #source:hover { opacity: 1; }
   #status {
     position: fixed; left: 0; right: 0; top: 45%;
     text-align: center; color: #c9b27a; font: 16px monospace;
@@ -23,6 +28,7 @@
 <body>
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 <div id="status">Loading...</div>
+<a id="source" href="https://github.com/dp7sv/rise-of-hephaestus" target="_blank" rel="noopener">Source (GPL-3.0)</a>
 <script>
   var Module = {
     canvas: document.getElementById('canvas'),
