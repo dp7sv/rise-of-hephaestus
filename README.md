@@ -9,6 +9,8 @@ Five areas (the Sea Cave, Lemnos, Etna, the Vineyard Road, Olympus), two floors 
 freshly generated grid of rooms; the second floor of each area ends in a boss: Ketos, Talos, Typhon,
 Ares and Hera. Death ends the run.
 
+Play it in the browser at <https://dp7sv.github.io/rise-of-hephaestus/>.
+
 ## Build
 
 Needs a C++23 compiler (GCC 14 or newer), CMake 3.25+, Ninja and SDL3. On Debian 13:
@@ -37,6 +39,9 @@ supplies SDL3 and SDL3_ttf itself. With the Emscripten SDK installed and its env
 Then open <http://localhost:8000>. The page is `index.html` with `index.js`, `index.wasm` and the
 packed resources in `index.data`; those four files are all a web host needs. In the browser the
 settings live in local storage, there is no Quit entry, and sound starts with the first key press.
+
+Every push to `master` rebuilds the page and publishes it to GitHub Pages
+(`.github/workflows/pages.yml`).
 
 ## Controls
 
