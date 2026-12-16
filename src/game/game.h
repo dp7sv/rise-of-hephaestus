@@ -57,12 +57,19 @@ public:
 private:
     enum class State { Title, Playing, Paused, Dead, Victory };
     enum class MenuItem { NewRun, Resume, Style, Music, Sound, Fullscreen, Title, Quit };
+#ifdef __EMSCRIPTEN__
+    static constexpr std::array kTitleMenu{MenuItem::NewRun, MenuItem::Style, MenuItem::Music, MenuItem::Sound,
+                                           MenuItem::Fullscreen};
+    static constexpr std::array kPauseMenu{MenuItem::Resume, MenuItem::Style,      MenuItem::Music,
+                                           MenuItem::Sound,  MenuItem::Fullscreen, MenuItem::Title};
+#else
     static constexpr std::array kTitleMenu{MenuItem::NewRun, MenuItem::Style,      MenuItem::Music,
                                            MenuItem::Sound,  MenuItem::Fullscreen, MenuItem::Quit};
     static constexpr std::array kPauseMenu{MenuItem::Resume, MenuItem::Style,      MenuItem::Music, MenuItem::Sound,
                                            MenuItem::Fullscreen, MenuItem::Title, MenuItem::Quit};
+#endif
 
-    // Choices remembered between runs in the preferences folder.
+    // Choices remembered between runs.
     struct Settings {
         std::string theme;
         bool music = true;
@@ -115,7 +122,6 @@ private:
     bool showMap_ = false;
     int menuIndex_ = 0;
     Settings settings_;
-    std::string settingsPath_;
     float stateTime_ = 0;
     float fade_ = 0;
     Uint64 lastTicks_ = 0;

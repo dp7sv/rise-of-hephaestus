@@ -182,7 +182,7 @@ public:
     DenormalGuard& operator=(const DenormalGuard&) = delete;
 
 private:
-    unsigned saved_ = 0;
+    [[maybe_unused]] unsigned saved_ = 0;
 };
 
 }  // namespace hh

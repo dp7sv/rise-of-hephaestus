@@ -20,7 +20,7 @@ constexpr float kRoomOffset = 0.7f;
 constexpr float kMaxFilterHz = 18000.f;
 constexpr float kMinFilterHz = 15.f;
 constexpr float kPluckRms = 0.45f;
-constexpr unsigned kFlushDenormals = 0x8040;
+[[maybe_unused]] constexpr unsigned kFlushDenormals = 0x8040;
 
 }  // namespace
 

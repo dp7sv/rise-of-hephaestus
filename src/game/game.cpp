@@ -12,6 +12,8 @@
 #include <string_view>
 #include <vector>
 
+#include "core/platform.h"
+#include "core/storage.h"
 #include "game/hud.h"
 
 namespace hh {
@@ -28,8 +30,6 @@ constexpr float kBotRestartDelay = 2.0f;
 constexpr int kDefaultShotEvery = 60;
 constexpr Color kBlack{0, 0, 0, 255};
 constexpr const char* kDefaultTheme = "mythic";
-constexpr const char* kPrefOrg = "";
-constexpr const char* kPrefApp = "hephaestus";
 constexpr const char* kSettingsFile = "settings.cfg";
 
 constexpr float kScreenW = Gfx::kWidth;
@@ -118,18 +118,8 @@ bool Input::* scriptedKey(std::string_view name) {
     return nullptr;
 }
 
-// Full path of the settings file in the user's preferences folder, or empty when there is none.
-std::string settingsPath() {
-    char* base = SDL_GetPrefPath(kPrefOrg, kPrefApp);
-    if (!base) return {};
-    std::string path = std::string(base) + kSettingsFile;
-    SDL_free(base);
-    return path;
-}
-
 // Reads `key value` lines into the settings, skipping anything it cannot parse; the theme takes the rest of its line.
-void readSettings(const std::string& path, std::string& theme, bool& music, bool& sfx) {
-    std::ifstream in(path);
+void readSettings(std::istream& in, std::string& theme, bool& music, bool& sfx) {
     std::string line;
     while (std::getline(in, line)) {
         std::istringstream words(line);
@@ -491,7 +481,7 @@ void Game::tick(const Input& input) {
 
     switch (state_) {
         case State::Title:
-            if (input.back) {
+            if (input.back && !kWeb) {
                 quit_ = true;
             } else if (auto chosen = tickMenu(input, kTitleMenu)) {
                 if (*chosen == MenuItem::NewRun) startRun();
@@ -645,32 +635,22 @@ void Game::setSfx(bool on) {
     saveSettings();
 }
 
-// Reads the settings file, unless running headless.
+// Reads the stored settings, unless running headless.
 void Game::loadSettings() {
     if (options_.headless) return;
-    settingsPath_ = settingsPath();
-    if (!settingsPath_.empty()) readSettings(settingsPath_, settings_.theme, settings_.music, settings_.sfx);
+    std::istringstream in(loadStored(kSettingsFile));
+    readSettings(in, settings_.theme, settings_.music, settings_.sfx);
 }
 
-// Writes the settings file through a temporary copy, unless running headless.
+// Stores the settings, unless running headless.
 void Game::saveSettings() const {
-    if (settingsPath_.empty()) return;
-    std::string temp = settingsPath_ + ".tmp";
-    {
-        std::ofstream out(temp, std::ios::trunc);
-        out << "# The Rise of Hephaestus settings\n"
-            << "theme " << settings_.theme << "\n"
-            << "music " << (settings_.music ? 1 : 0) << "\n"
-            << "sound " << (settings_.sfx ? 1 : 0) << "\n";
-        out.close();
-        if (!out) {
-            SDL_Log("Could not write %s", temp.c_str());
-            return;
-        }
-    }
-    std::error_code ec;
-    std::filesystem::rename(temp, settingsPath_, ec);
-    if (ec) SDL_Log("Could not save %s: %s", settingsPath_.c_str(), ec.message().c_str());
+    if (options_.headless) return;
+    std::ostringstream out;
+    out << "# The Rise of Hephaestus settings\n"
+        << "theme " << settings_.theme << "\n"
+        << "music " << (settings_.music ? 1 : 0) << "\n"
+        << "sound " << (settings_.sfx ? 1 : 0) << "\n";
+    saveStored(kSettingsFile, out.str());
 }
 
 // Label of a menu entry, reflecting the current settings.
@@ -750,7 +730,9 @@ void Game::draw() {
 void Game::drawTitle() {
     theme_.drawRect(gfx_, SpriteId::ScreenTitle, 0, {0, 0, kScreenW, kScreenH});
     drawMenu(kTitleMenu, kTitleMenuTop);
-    text_.draw("Up/Down: choose   Left/Right: change   Enter: select   Esc: quit", {kScreenW / 2, kTitlePromptY},
+    text_.draw(kWeb ? "Up/Down: choose   Left/Right: change   Enter: select"
+                    : "Up/Down: choose   Left/Right: change   Enter: select   Esc: quit",
+               {kScreenW / 2, kTitlePromptY},
                uiSmall(theme_.color(ThemeColor::TextDim), Align::Center));
 }
 

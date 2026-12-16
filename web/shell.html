@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Rise of Hephaestus</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0a10; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas {
+    display: block;
+    width: min(100vw, calc(100vh * 4 / 3));
+    height: min(100vh, calc(100vw * 3 / 4));
+    image-rendering: pixelated;
+    outline: none;
+  }
+  #status {
+    position: fixed; left: 0; right: 0; top: 45%;
+    text-align: center; color: #c9b27a; font: 16px monospace;
+  }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<div id="status">Loading...</div>
+<script>
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    setStatus: function (text) {
+      var status = document.getElementById('status');
+      status.textContent = text;
+      status.hidden = !text;
+    }
+  };
+  window.addEventListener('error', function () {
+    Module.setStatus('Something went wrong; see the browser console.');
+  });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

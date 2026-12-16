@@ -24,6 +24,20 @@ Then:
 The `debug` preset builds with AddressSanitizer and UBSan. `ctest --preset release` runs the logic
 tests (floor generator, room parser, items).
 
+### Browser build
+
+The `wasm` preset builds the game as a web page with [Emscripten](https://emscripten.org), which
+supplies SDL3 and SDL3_ttf itself. With the Emscripten SDK installed and its environment loaded
+(`source ~/emsdk/emsdk_env.sh`):
+
+    cmake --preset wasm
+    cmake --build --preset wasm
+    python3 -m http.server -d build/wasm 8000
+
+Then open <http://localhost:8000>. The page is `index.html` with `index.js`, `index.wasm` and the
+packed resources in `index.data`; those four files are all a web host needs. In the browser the
+settings live in local storage, there is no Quit entry, and sound starts with the first key press.
+
 ## Controls
 
 | Action            | Keyboard        | Gamepad          |

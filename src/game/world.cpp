@@ -151,7 +151,6 @@ constexpr float kPickupLift = 6;
 constexpr float kItemLift = 13;
 constexpr float kHeartShadow = 10;
 constexpr float kCoinShadow = 8;
-constexpr float kBaseShadow = 24;
 
 constexpr float kWarmPass = 0.2f;
 constexpr float kHeroLight = 70;

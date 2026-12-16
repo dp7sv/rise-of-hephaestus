@@ -1,9 +1,11 @@
 #include "core/gfx.h"
 
 #include <utility>
-#include <SDL3_image/SDL_image.h>
-
 #include <vector>
+
+#ifndef __EMSCRIPTEN__
+#include <SDL3_image/SDL_image.h>
+#endif
 
 namespace hh {
 
@@ -24,6 +26,27 @@ SDL_BlendMode toBlendMode(Blend blend) {
         default: return SDL_BLENDMODE_BLEND;
     }
 }
+
+#ifdef __EMSCRIPTEN__
+
+// Loads a PNG as a texture with SDL's own decoder.
+SDL_Texture* loadPng(SDL_Renderer* renderer, const char* path) {
+    SDL_Surface* surface = SDL_LoadPNG(path);
+    if (!surface) return nullptr;
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_DestroySurface(surface);
+    return texture;
+}
+
+bool savePng(SDL_Surface* surface, const char* path) { return SDL_SavePNG(surface, path); }
+
+#else
+
+SDL_Texture* loadPng(SDL_Renderer* renderer, const char* path) { return IMG_LoadTexture(renderer, path); }
+
+bool savePng(SDL_Surface* surface, const char* path) { return IMG_SavePNG(surface, path); }
+
+#endif
 
 }  // namespace
 
@@ -71,7 +94,7 @@ const Texture* Gfx::texture(std::string_view path) {
 
     auto tex = std::make_unique<Texture>(placeholder_);
     std::string full = resourceDir_ + "/" + key;
-    if (SDL_Texture* loaded = IMG_LoadTexture(renderer_, full.c_str())) {
+    if (SDL_Texture* loaded = loadPng(renderer_, full.c_str())) {
         float w = 0, h = 0;
         SDL_GetTextureSize(loaded, &w, &h);
         SDL_SetTextureScaleMode(loaded, SDL_SCALEMODE_NEAREST);
@@ -216,7 +239,7 @@ void Gfx::toggleFullscreen() {
 bool Gfx::saveScreenshot(const std::string& path) {
     SDL_Surface* shot = SDL_RenderReadPixels(renderer_, nullptr);
     if (!shot) return false;
-    bool ok = IMG_SavePNG(shot, path.c_str());
+    bool ok = savePng(shot, path.c_str());
     SDL_DestroySurface(shot);
     return ok;
 }

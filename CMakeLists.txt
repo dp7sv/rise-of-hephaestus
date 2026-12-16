@@ -12,9 +12,19 @@ endif()
 
 option(HH_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 
-find_package(SDL3 REQUIRED CONFIG)
-find_package(SDL3_image REQUIRED CONFIG)
-find_package(SDL3_ttf REQUIRED CONFIG)
+# The browser build takes SDL from Emscripten's ports and uses SDL's own PNG support for SDL_image.
+add_library(hh_sdl INTERFACE)
+if(EMSCRIPTEN)
+  target_compile_options(hh_sdl INTERFACE --use-port=sdl3 --use-port=sdl3_ttf)
+  target_link_options(hh_sdl INTERFACE --use-port=sdl3 --use-port=sdl3_ttf)
+  set(HH_RESOURCE_DIR "/resources")
+else()
+  find_package(SDL3 REQUIRED CONFIG)
+  find_package(SDL3_image REQUIRED CONFIG)
+  find_package(SDL3_ttf REQUIRED CONFIG)
+  target_link_libraries(hh_sdl INTERFACE SDL3::SDL3 SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
+  set(HH_RESOURCE_DIR "${CMAKE_SOURCE_DIR}/resources")
+endif()
 
 add_library(hh_options INTERFACE)
 target_compile_options(hh_options INTERFACE -Wall -Wextra -Wshadow -Wnon-virtual-dtor)
@@ -39,6 +49,7 @@ add_executable(hephaestus
   src/core/audio.cpp
   src/core/music.cpp
   src/core/sfx.cpp
+  src/core/storage.cpp
   src/core/synth.cpp
   src/core/tracks.cpp
   src/core/input.cpp
@@ -52,10 +63,22 @@ add_executable(hephaestus
   src/game/theme.cpp
   src/game/world.cpp
 )
-target_link_libraries(hephaestus PRIVATE
-  hh_logic SDL3::SDL3 SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
-target_compile_definitions(hephaestus PRIVATE
-  HH_SOURCE_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources")
+target_link_libraries(hephaestus PRIVATE hh_logic hh_sdl)
+target_compile_definitions(hephaestus PRIVATE HH_SOURCE_RESOURCE_DIR="${HH_RESOURCE_DIR}")
+
+# The browser build is one page, build/wasm/index.html, with the resources packed beside it.
+if(EMSCRIPTEN)
+  set_target_properties(hephaestus PROPERTIES
+    OUTPUT_NAME index
+    SUFFIX .html
+    LINK_DEPENDS ${CMAKE_SOURCE_DIR}/web/shell.html)
+  target_link_options(hephaestus PRIVATE
+    --preload-file ${CMAKE_SOURCE_DIR}/resources@/resources
+    --shell-file ${CMAKE_SOURCE_DIR}/web/shell.html
+    -sALLOW_MEMORY_GROWTH=1
+    -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$stringToNewUTF8)
+  return()
+endif()
 
 enable_testing()
 add_executable(hh_tests tests/tests.cpp)
