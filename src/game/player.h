@@ -26,12 +26,16 @@ public:
     void give(World& world, ItemId item);
     void addXp(World& world, int amount);
     void addCoins(World& world, int amount);
-    // Counts one draining hit toward the next heal.
+    // Counts one Temper kill toward the next heal.
     void addEssence(World& world);
     // Adds an outside velocity for this tick, e.g. a whirlpool's pull.
     void push(Vec2 velocity) { external_ += velocity; }
     // Knocks the hero away with a velocity that fades over a moment.
     void shove(Vec2 velocity) { knockback_ = velocity; }
+    // Moves the feet by a distance through the world's collision.
+    void slide(World& world, Vec2 delta);
+    // Base damage of flames and hammer after the Necklace of Harmonia.
+    float power() const;
     // Moves the hero without colliding and clears momentary state.
     void placeAt(Vec2 feet);
     // Called when a new room is entered.

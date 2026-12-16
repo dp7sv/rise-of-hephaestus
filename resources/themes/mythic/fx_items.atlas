@@ -2,15 +2,15 @@
 # name       image        x    y w   h   ax ay frames fps
 fx.light     fx_items.png 0    0 128 128 64 64 1      0
 fx.portal    fx_items.png 129  0 64  64  32 32 8      12
-fx.shadow    fx_items.png 1582 0 24  10  12 5  1      0
+fx.shadow    fx_items.png 1774 0 24  10  12 5  1      0
 fx.slash     fx_items.png 642  0 48  64  0  32 3      0
-items        fx_items.png 787  0 16  16  8  8  21     0
-pickup.base  fx_items.png 1607 0 24  10  12 5  1      0
-pickup.coin  fx_items.png 1632 0 10  10  5  5  4      8
-pickup.heart fx_items.png 1544 0 12  12  6  6  2      3
-shot.feather fx_items.png 1673 0 16  8   8  4  1      0
-shot.forge   fx_items.png 1124 0 32  16  22 8  4      12
-shot.orb     fx_items.png 1253 0 16  16  8  8  2      6
-shot.quench  fx_items.png 1286 0 32  16  22 8  4      12
-shot.spike   fx_items.png 1569 0 12  12  6  6  1      0
-shot.temper  fx_items.png 1415 0 32  16  22 8  4      12
+items        fx_items.png 787  0 16  16  8  8  33     0
+pickup.base  fx_items.png 1799 0 24  10  12 5  1      0
+pickup.coin  fx_items.png 1824 0 10  10  5  5  4      8
+pickup.heart fx_items.png 1736 0 12  12  6  6  2      3
+shot.feather fx_items.png 1865 0 16  8   8  4  1      0
+shot.forge   fx_items.png 1316 0 32  16  22 8  4      12
+shot.orb     fx_items.png 1445 0 16  16  8  8  2      6
+shot.quench  fx_items.png 1478 0 32  16  22 8  4      12
+shot.spike   fx_items.png 1761 0 12  12  6  6  1      0
+shot.temper  fx_items.png 1607 0 32  16  22 8  4      12

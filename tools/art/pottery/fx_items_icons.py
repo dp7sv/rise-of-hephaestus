@@ -374,7 +374,212 @@ STYX = [
     "....cccccc....",
 ]
 
+TONGS = [
+    "..cc......cc..",
+    "..crRooooRrc..",
+    "..cRoOOOOoRc..",
+    "..crRooooRrc..",
+    "..cc......cc..",
+    "...cc....cc...",
+    "....cc..cc....",
+    ".....ckkc.....",
+    "....cc..cc....",
+    "...cc....cc...",
+    "..cc......cc..",
+    ".cc........cc.",
+    ".cc........cc.",
+    ".bb........bb.",
+]
+
+TROUGH = [
+    ".....w..w.....",
+    "....w..w......",
+    ".....w..w.....",
+    "......w..w....",
+    "..............",
+    "..............",
+    "eeeeeeeeeeeeee",
+    "eSSSSSSSSSSSSe",
+    "eSaaSSSSSaaSSe",
+    "eSSSSaaSSSSSSe",
+    "wwwwwwwwwwwwww",
+    "eEEEEEEEEEEEEe",
+    "EEEEEEEEEEEEEE",
+    "..............",
+]
+
+NET = [
+    "......OO......",
+    ".....o..o.....",
+    "....o.oo.o....",
+    "...o.o..o.o...",
+    "..o.o....o.o..",
+    ".o.o......o.o.",
+    "O.O........O.O",
+    ".o.o......o.o.",
+    "o...o....o...o",
+    ".o...o..o...o.",
+    "..o...OO...o..",
+    ".o.o.o..o.o.o.",
+    "o...O....O...o",
+    ".o.o......o.o.",
+]
+
+MIRROR = [
+    "....bbbbbb....",
+    "...bCCCCCCb...",
+    "..bCOwwCCCCb..",
+    "..bCwwCCCCCb..",
+    "..bCwCCCCCCb..",
+    "..bCCCCCCCcb..",
+    "..bCCCCCCccb..",
+    "...bCCCcccb...",
+    "....bbbbbb....",
+    "......cc......",
+    ".....cCCc.....",
+    "......cc......",
+    "......cc......",
+    ".....bbbb.....",
+]
+
+ANVIL = [
+    "..............",
+    "..............",
+    "..............",
+    "wwwwwwwwwwwww.",
+    ".ddddddddddddd",
+    "..ddddddddddd.",
+    "....dddddddd..",
+    ".....dddddd...",
+    "......dddd....",
+    "......dddd....",
+    ".....dddddd...",
+    "....dwddddddd.",
+    "...dddddddddd.",
+    "..............",
+]
+
+LODESTONE = [
+    "..............",
+    "..............",
+    ".....e........",
+    "....bbbbb..e..",
+    "...bCCbddbbe..",
+    "..bCbdeddddb..",
+    ".bbdddddddedd.",
+    "ebddeddddddde.",
+    ".bddddddeddd..",
+    ".ddddeddddddd.",
+    "..ddddddddeddd",
+    "...dddedddd...",
+    ".....dddd.e...",
+    "..............",
+]
+
+THREAD = [
+    "..............",
+    "......RRRR....",
+    "....RRrRRrRR..",
+    "...RrRRrRRrRR.",
+    "...RRrRRrRRrR.",
+    "..RrRRrRRrRRR.",
+    "..RRrRRrRRrRR.",
+    "..RRRrRRrRRrR.",
+    "...RRRrRRrRR..",
+    "...RRRRrRRR...",
+    "....RRRRRR....",
+    ".R...RRRR.....",
+    "..R...R.......",
+    "...RRR........",
+]
+
+FENNEL = [
+    "..........o...",
+    ".........oOo..",
+    "........oOwOo.",
+    "........oOOOo.",
+    ".......lGooo..",
+    "......lGG.....",
+    ".....lGG......",
+    "....ggGg......",
+    "....lGG.......",
+    "...lGG........",
+    "..lGG.........",
+    ".ggGg.........",
+    ".lGG..........",
+    "lGG...........",
+]
+
+HARMONIA = [
+    "..o........o..",
+    ".o..........o.",
+    ".o..........o.",
+    ".oO........Oo.",
+    "..o........o..",
+    "..oO......Oo..",
+    "...o......o...",
+    "...oO....Oo...",
+    "....oo..oo....",
+    "...oOkRRkOo...",
+    "....oRwRRo....",
+    ".....RRRR.....",
+    "......RR......",
+    "..............",
+]
+
+WHETSTONE = [
+    "..........w...",
+    "..........O...",
+    "........wOOOw.",
+    "..........O...",
+    "......eee.w...",
+    "....eewwwe....",
+    "..eewwwwwee...",
+    "eewwwwwweeE...",
+    "ewwwwwweeEE...",
+    "eeeeweeeEE....",
+    ".EEeeeeEE.....",
+    "..EEEEEE......",
+    "..............",
+    "..............",
+]
+
+AMBROSIA = [
+    "......O.......",
+    "..O........O..",
+    ".......w......",
+    ".....wwww.....",
+    "....wOwwOw....",
+    "...wOwOwwOw...",
+    "..wwOwwOwwOw..",
+    "oooooooooooooo",
+    "oOOOOOOOOOOOOo",
+    ".oOkOkOkOkOOo.",
+    "..oOOOOOOOOo..",
+    "...oooooooo...",
+    ".....oooo.....",
+    "..............",
+]
+
+OBOL = [
+    "..............",
+    "....wwww......",
+    "...wwwwwwe....",
+    "..wweeeeee.e..",
+    ".wweekeekeE...",
+    ".wwekkkkkeEE..",
+    ".wwekwkkwkeE..",
+    ".wweekkkkeeE..",
+    ".wweekkkkeeE..",
+    ".wweeekkeeeE..",
+    "..wweeeeeeE...",
+    "...wEEEEEE....",
+    "....EEEEE.....",
+    "..............",
+]
+
 GREEN = {"R": "V2", "r": "V1"}
+STONE = {"E": "W2"}
 
 ITEMS = [
     (ARYBALLOS, None),
@@ -398,6 +603,18 @@ ITEMS = [
     (BOREAS, None),
     (BELLOWS, None),
     (STYX, None),
+    (TONGS, STONE),
+    (TROUGH, STONE),
+    (NET, STONE),
+    (MIRROR, STONE),
+    (ANVIL, STONE),
+    (LODESTONE, STONE),
+    (THREAD, STONE),
+    (FENNEL, STONE),
+    (HARMONIA, STONE),
+    (WHETSTONE, STONE),
+    (AMBROSIA, STONE),
+    (OBOL, STONE),
 ]
 
 
@@ -412,7 +629,7 @@ def item(rows, extra):
     return style.contour(img)
 
 
-# The 21 item icons in ItemId order.
+# The item icons in ItemId order.
 def items():
     return [item(rows, extra) for rows, extra in ITEMS]
 

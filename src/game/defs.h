@@ -18,7 +18,7 @@ enum class RoomKind { Start, Combat, Treasure, Shop, Portal, Boss };
 enum class FireType { Forge, Quench, Temper };
 
 // What dealt a hit to an enemy.
-enum class Hit { Fire, Frost, Drain, Hammer };
+enum class Hit { Fire, Frost, Drain, Hammer, Shock, Shatter };
 
 enum class Dir { North, East, South, West };
 

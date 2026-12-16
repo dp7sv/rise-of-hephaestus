@@ -27,6 +27,8 @@ def build(out_dir):
     sheet.add("bull.walk", _imgs("bull.walk", [bull.walk(i) for i in range(4)]), fps=6)
     sheet.add("bull.charge", _imgs("bull.charge", [bull.charge(i) for i in range(2)]), fps=10)
     sheet.add("bull.breath", _imgs("bull.breath", [bull.breath(i) for i in range(2)]), fps=6)
+    sheet.add("crab.walk", _imgs("crab.walk", [sea.crab("walk", i) for i in range(4)]), fps=8)
+    sheet.add("crab.snap", _imgs("crab.snap", [sea.crab("snap", i) for i in range(2)]), fps=0)
     sheet.add("jelly.pulse", _imgs("jelly.pulse", [sea.jelly(i) for i in range(4)]), fps=6)
     sheet.add("bird.fly", _imgs("bird.fly", [bird.fly(i) for i in range(4)]), fps=10)
     sheet.add("bird.dive", _imgs("bird.dive", [bird.dive()]), fps=0)

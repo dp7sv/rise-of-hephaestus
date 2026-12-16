@@ -20,7 +20,7 @@ lava_small 384 32
 lava_small 32 256
 lava_small 384 256
 wisp 150 110
-gadfly 360 286
+wisp 360 286
 
 room cinder_steps combat
 lava_tiny 48 40
@@ -43,7 +43,7 @@ statue 400 40
 statue 48 250
 statue 128 250
 automaton 180 110
-gadfly 130 300
+automaton 130 300
 wisp 290 130
 
 room statue_gallery combat
@@ -66,8 +66,8 @@ lava_medium 16 240
 lava_medium 368 240
 lava_tiny 160 24
 lava_tiny 288 296
-gadfly 150 280
-gadfly 360 110
+wisp 150 280
+automaton 360 110
 tripod 256 192
 
 room brimstone_ring combat
@@ -77,7 +77,7 @@ lava_small 128 211
 lava_small 288 211
 automaton 80 100
 automaton 430 290
-gadfly 430 90
+wisp 430 90
 wisp 80 290
 
 room tripod_den combat
@@ -89,7 +89,7 @@ lava_tiny 40 288
 lava_tiny 408 24
 tripod 100 110
 wisp 410 290
-gadfly 410 100
+automaton 410 100
 
 room wisp_gauntlet combat
 lava_tiny 32 96
@@ -114,8 +114,8 @@ lava_large 40 16
 lava_large 312 16
 statue 60 260
 statue 388 260
-gadfly 120 300
-gadfly 400 300
+wisp 120 300
+automaton 400 300
 automaton 256 110
 tripod 256 280
 

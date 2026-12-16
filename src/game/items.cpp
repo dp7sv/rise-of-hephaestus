@@ -17,6 +17,7 @@ constexpr float kPowerDamage = 2;
 constexpr float kGreatPowerDamage = 5;
 constexpr float kTrinketFireRate = 0.3f;
 constexpr float kCharmFireRate = 0.7f;
+constexpr int kAmbrosiaHp = 3;
 
 constexpr double kXpGrowth = 1.35;
 constexpr int kXpStep = 2;
@@ -53,11 +54,11 @@ constexpr std::array<ItemDef, kItemCount> kItems = {{
      "My fire no longer stops at the first thing it burns.", Relic, 4, 22},
     {Aegis, "Aegis", "Blocks the first hit in each room", "Athena's shield. I made it, so I know it holds.", Relic, 4,
      22},
-    {Ichor, "Ichor", "Temper heals twice as fast", "Her blood runs in me too, whether she likes it or not.", Relic,
+    {Ichor, "Ichor", "Temper kills heal twice as much", "Her blood runs in me too, whether she likes it or not.", Relic,
      4, 22},
     {IcarusWings, "Wings of Icarus", "Dash recovers twice as fast", "Daedalus' work. Good joints, poor choice of wax.",
      Relic, 4, 22},
-    {MidasTouch, "Touch of Midas", "Foes drop twice the coin", "Gold is a soft metal. Still, it buys iron.", Relic,
+    {MidasTouch, "Touch of Midas", "Foes drop coin more often", "Gold is a soft metal. Still, it buys iron.", Relic,
      4, 22},
     {CyclopsMaul, "Maul of Brontes", "Hammer hits harder and wider",
      "The Cyclops' own maul, heavier than mine. I can lift it. Just.", Relic, 4, 22},
@@ -67,6 +68,30 @@ constexpr std::array<ItemDef, kItemCount> kItems = {{
      4, 22},
     {StyxWater, "Water of the Styx", "Longer safety after being hit",
      "I quench my best blades in Styx water. Now I quench myself.", Relic, 4, 22},
+    {SmithTongs, "Smith's Tongs", "Forge builds heat twice as fast",
+     "Good tongs hold the iron in the fire. Bad tongs hold the smith there.", Relic, 4, 22},
+    {BrineTrough, "Brine Trough", "Thermal shock strikes nearby foes too",
+     "Brine quenches harder than water. Ask the iron; it screams louder.", Relic, 4, 22},
+    {GoldenNet, "Golden Net", "Brittle foes cannot move",
+     "I wove this to catch Ares in my wife's bed. The gods laughed. The net held.", Relic, 4, 22},
+    {PolishedBronze, "Polished Bronze", "The hammer sends shots back",
+     "Polished bronze returns whatever is thrown at it. A mirror with manners.", Relic, 4, 22},
+    {AdamantAnvil, "Adamant Anvil", "Shattering a foe sends out a shockwave",
+     "An anvil that does not dent. Whatever breaks on it breaks loudly.", Relic, 4, 22},
+    {Lodestone, "Lodestone", "Coins and hearts fly to you",
+     "A stone that pulls metal. Saves bending down, which my knee appreciates.", Relic, 4, 22},
+    {AriadneThread, "Thread of Ariadne", "Shows every room on the map",
+     "Daedalus built the maze and a girl solved it with string. He never got over it.", Relic, 4, 22},
+    {StolenFire, "Stolen Fire", "Rekindles you once when you fall",
+     "Prometheus took this from my forge in a fennel stalk. I want it back. This will do.", Relic, 4, 22},
+    {HarmoniaNecklace, "Necklace of Harmonia", "+40% damage, but every hit hurts 1 more",
+     "I made it for her wedding, with a curse in the clasp. It works both ways, as curses do.", Relic, 4, 22},
+    {Whetstone, "Whetstone", "+20% hammer damage", "A hammer needs no edge. The face still wants dressing.", Boon,
+     10, 9},
+    {Ambrosia, "Ambrosia", "+3 max health, restores all health",
+     "Food of the gods. Too sweet, but it mends what the fall broke.", Boon, 2, 18},
+    {CharonObol, "Charon's Obol", "Hermes charges a quarter less",
+     "The ferryman's fee. Hermes knows what it means and haggles less.", Relic, 4, 22},
 }};
 
 // True when the table lists every item exactly at its ItemId index.
@@ -113,6 +138,10 @@ void applyItem(PlayerStats& stats, ItemId id) {
     case GreatPower: stats.damage += kGreatPowerDamage; break;
     case Trinket: stats.fireRate += kTrinketFireRate; break;
     case Charm: stats.fireRate += kCharmFireRate; break;
+    case Ambrosia:
+        stats.maxHp += kAmbrosiaHp;
+        stats.hp = stats.maxHp;
+        break;
     default: break;
     }
     ++stats.items[static_cast<size_t>(id)];

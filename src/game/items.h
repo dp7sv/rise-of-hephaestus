@@ -13,6 +13,8 @@ enum class ItemId {
     HermesSandals, Power, GreatPower, Trinket, Charm,
     TwinFlames, PiercingEmbers, Aegis, Ichor, IcarusWings, MidasTouch, CyclopsMaul, BoreasBreath,
     GreatBellows, StyxWater,
+    SmithTongs, BrineTrough, GoldenNet, PolishedBronze, AdamantAnvil, Lodestone, AriadneThread, StolenFire,
+    HarmoniaNecklace, Whetstone, Ambrosia, CharonObol,
     Count
 };
 inline constexpr size_t kItemCount = static_cast<size_t>(ItemId::Count);
@@ -56,13 +58,15 @@ struct PlayerStats {
     int kills = 0;
     int roomsCleared = 0;
     float time = 0;
+    // Set once Stolen Fire has rekindled the hero.
+    bool fireSpent = false;
     std::array<int, kItemCount> items{};
 
     int count(ItemId id) const { return items[static_cast<size_t>(id)]; }
     bool has(ItemId id) const { return count(id) > 0; }
 };
 
-inline constexpr int kEssencePerHeal = 8;
+inline constexpr int kEssencePerHeal = 3;
 
 // Applies an item's effect and records it in the stats.
 void applyItem(PlayerStats& stats, ItemId id);

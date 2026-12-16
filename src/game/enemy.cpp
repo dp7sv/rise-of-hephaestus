@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "game/player.h"
+#include "game/smith.h"
 #include "game/world.h"
 
 namespace hh {
@@ -32,6 +33,20 @@ constexpr Vec2 kHealthBarSize{20, 3};
 constexpr float kHealthBarGap = 6;
 constexpr Color kHealthBarBack{0, 0, 0, 170};
 constexpr Color kHealthBarFill{220, 60, 60, 255};
+
+constexpr Color kHeatGlow{255, 130, 40, 255};
+constexpr float kHeatGlowAlpha = 0.6f;
+constexpr float kHeatLightBase = 10;
+constexpr float kHeatLightPerHeat = 5;
+constexpr Color kBrittleTint{205, 225, 255, 255};
+constexpr Color kBrittleFlash{220, 240, 255, 255};
+constexpr float kBrittleFlicker = 14;
+constexpr float kBrittleFlashAlpha = 0.45f;
+constexpr float kBrittleGlowAlpha = 0.22f;
+constexpr Vec2 kPipSize{3, 3};
+constexpr float kPipGap = 1;
+constexpr Color kPipBack{40, 20, 10, 200};
+constexpr Color kBrittleMark{220, 240, 255, 255};
 
 constexpr float kHealthPerTier = 0.45f;
 constexpr float kSpeedPerTier = 0.04f;
@@ -274,6 +289,118 @@ private:
     float timer_;
     int pulses_ = 0;
     bool warning_ = false;
+};
+
+namespace crab {
+constexpr Vec2 kBody{26, 16};
+constexpr float kHp = 34;
+constexpr int kXp = 5;
+constexpr float kCircleRadius = 95;
+constexpr float kCircleSlack = 35;
+constexpr float kSideSpeed = 70;
+constexpr float kCircleMin = 1.6f, kCircleMax = 2.6f;
+constexpr float kRaiseTime = 0.5f;
+constexpr float kScuttleSpeed = 290;
+constexpr float kScuttleTime = 0.45f;
+constexpr float kSnapTime = 0.25f;
+constexpr float kRecoverTime = 0.55f;
+constexpr float kWalkAnimRate = 1.6f;
+constexpr Color kWarnColor{255, 120, 90, 255};
+}  // namespace crab
+
+// Crab: an armoured walker that sidles around the hero at middle distance, raises its claws, then scuttles
+// straight in and snaps.
+class Crab final : public Regular {
+public:
+    Crab(Vec2 at, World& world)
+        : Regular("Crab", at, world, crab::kBody, crab::kHp, crab::kXp, false),
+          sideSign_(world.rng().chance(0.5f) ? 1.f : -1.f),
+          timer_(world.rng().real(crab::kCircleMin, crab::kCircleMax)) {}
+
+    void update(World& world, float dt) override {
+        using namespace crab;
+        if (!tick(world, dt)) return;
+        timer_ -= dt;
+        Vec2 hero = world.player().pos;
+        Vec2 dir = heading(pos, hero);
+        switch (state_) {
+        case State::Circle: {
+            Vec2 side = Vec2{-dir.y, dir.x} * sideSign_;
+            float radial = std::clamp((distance(pos, hero) - kCircleRadius) / kCircleSlack, -1.f, 1.f);
+            vel = normalized(side + dir * radial) * kSideSpeed * speedScale_;
+            MoveResult hit = move(world, vel, dt);
+            if (hit.hitX || hit.hitY) sideSign_ = -sideSign_;
+            if (timer_ <= 0) {
+                state_ = State::Raise;
+                timer_ = kRaiseTime;
+                lock_ = dir;
+                vel = {};
+                announce(world);
+            }
+            break;
+        }
+        case State::Raise:
+            if (timer_ <= 0) {
+                state_ = State::Scuttle;
+                timer_ = kScuttleTime;
+                vel = lock_ * kScuttleSpeed * speedScale_;
+            }
+            break;
+        case State::Scuttle: {
+            MoveResult hit = move(world, vel, dt);
+            if (timer_ <= 0 || hit.hitX || hit.hitY) {
+                state_ = State::Snap;
+                timer_ = kSnapTime;
+                vel = {};
+            }
+            break;
+        }
+        case State::Snap:
+            if (timer_ <= 0) {
+                state_ = State::Recover;
+                timer_ = kRecoverTime;
+            }
+            break;
+        case State::Recover:
+            if (timer_ <= 0) {
+                state_ = State::Circle;
+                timer_ = world.rng().real(kCircleMin, kCircleMax);
+                if (world.rng().chance(0.5f)) sideSign_ = -sideSign_;
+            }
+            break;
+        }
+        facingRight_ = state_ == State::Circle || state_ == State::Recover ? hero.x > pos.x : lock_.x > 0;
+    }
+
+    void draw(World& world) const override {
+        using namespace crab;
+        BodyLook look{.flip = !facingRight_};
+        switch (state_) {
+        case State::Circle:
+            drawBody(world, SpriteId::CrabWalk, world.theme().frameAt(SpriteId::CrabWalk, age * kWalkAnimRate),
+                     look);
+            break;
+        case State::Recover: drawBody(world, SpriteId::CrabWalk, 0, look); break;
+        case State::Raise:
+        case State::Scuttle: drawBody(world, SpriteId::CrabSnap, 0, look); break;
+        case State::Snap: drawBody(world, SpriteId::CrabSnap, 1, look); break;
+        }
+        if (state_ == State::Raise) {
+            float p = elapsed(timer_, kRaiseTime);
+            drawWarning(world, p, kWarnColor);
+            drawAim(world, lock_, p, kWarnColor);
+        }
+        drawHealthBar(world);
+    }
+
+private:
+    enum class State { Circle, Raise, Scuttle, Snap, Recover };
+
+    State state_ = State::Circle;
+    float sideSign_;
+    float timer_;
+    Vec2 lock_{1, 0};
+    bool facingRight_ = true;
 };
 
 namespace bird {
@@ -1137,15 +1264,39 @@ private:
 
 bool Enemy::hurt(World& world, float amount, Vec2 knockback, Hit hit) {
     if (dead || invulnerable || spawning()) return false;
-    hp -= amount;
+    hp -= amount * damageScale(hit);
     flash = kFlashTime;
     knock += knockback * (boss ? kBossKnockScale : 1.f);
-    if (hit == Hit::Frost) {
+    const PlayerStats& stats = world.player().stats;
+    switch (hit) {
+    case Hit::Fire:
+        heat = heatAfterForge(heat, stats.has(ItemId::SmithTongs));
+        heatTimer = kHeatHold;
+        break;
+    case Hit::Frost:
         slow = kSlowTime;
-        if (!boss && world.player().stats.has(ItemId::BoreasBreath)) {
+        if (!boss && stats.has(ItemId::BoreasBreath)) {
             frozen = kFreezeTime;
             world.audio().play(Sfx::Freeze, kFreezeGain);
         }
+        break;
+    case Hit::Drain: tempered = kTemperMark; break;
+    case Hit::Shock:
+        if (shockMakesBrittle(heat)) {
+            brittle = kBrittleTime;
+            if (stats.has(ItemId::GoldenNet)) {
+                if (boss) slow = std::max(slow, kBrittleTime);
+                else held = kBrittleTime;
+            }
+        }
+        heat = 0;
+        heatTimer = 0;
+        break;
+    case Hit::Shatter:
+        brittle = 0;
+        held = 0;
+        break;
+    case Hit::Hammer: break;
     }
     if (hp <= 0) {
         hp = 0;
@@ -1159,6 +1310,11 @@ bool Enemy::tick(World& world, float dt) {
     flash = std::max(0.f, flash - dt);
     slow = std::max(0.f, slow - dt);
     frozen = std::max(0.f, frozen - dt);
+    brittle = std::max(0.f, brittle - dt);
+    held = std::max(0.f, held - dt);
+    tempered = std::max(0.f, tempered - dt);
+    heatTimer = std::max(0.f, heatTimer - dt);
+    if (heatTimer <= 0) heat = 0;
     if (knock != Vec2{}) {
         MoveResult hit = world.moveBody(pos, size, knock * dt, flying);
         if (hit.hitX) knock.x = 0;
@@ -1172,6 +1328,7 @@ bool Enemy::tick(World& world, float dt) {
 Color Enemy::bodyTint(const BodyLook& look) const {
     float fade = std::clamp(age / kSpawnTime, 0.f, 1.f);
     Color frost = frozen > 0 ? kFrozenTint : slow > 0 ? kSlowTint : Color{};
+    if (brittle > 0) frost = modulate(frost, kBrittleTint);
     return modulate(look.tint, frost).faded(fade * look.alpha);
 }
 
@@ -1188,32 +1345,69 @@ void Enemy::drawBody(World& world, SpriteId sprite, int frame, const BodyLook& l
     DrawOpts opts{.tint = bodyTint(look), .flipX = look.flip, .angleDeg = look.angleDeg};
     Vec2 at = pos + look.offset;
     theme.draw(gfx, sprite, frame, at, opts, look.scale);
-    if (flash > 0) {
-        opts.blend = Blend::Additive;
-        opts.tint = Color{}.faded(flash / kFlashTime * opts.tint.a / 255.f);
+    float alpha = opts.tint.a / 255.f;
+    opts.blend = Blend::Additive;
+    for (Color overlay : overlays(alpha)) {
+        opts.tint = overlay;
         theme.draw(gfx, sprite, frame, at, opts, look.scale);
     }
+    if (heat > 0) world.addLight(pos, kHeatLightBase + kHeatLightPerHeat * heat, kHeatGlow);
 }
 
 void Enemy::drawBodyRegion(World& world, const Sprite& sprite, Rect dst, const BodyLook& look) const {
     Gfx& gfx = world.gfx();
     DrawOpts opts{.tint = bodyTint(look), .flipX = look.flip};
     gfx.draw(sprite, dst, opts);
-    if (flash > 0) {
-        opts.blend = Blend::Additive;
-        opts.tint = Color{}.faded(flash / kFlashTime * opts.tint.a / 255.f);
+    float alpha = opts.tint.a / 255.f;
+    opts.blend = Blend::Additive;
+    for (Color overlay : overlays(alpha)) {
+        opts.tint = overlay;
         gfx.draw(sprite, dst, opts);
     }
 }
 
+std::vector<Color> Enemy::overlays(float alpha) const {
+    std::vector<Color> out;
+    if (heat > 0) out.push_back(kHeatGlow.faded(kHeatGlowAlpha * static_cast<float>(heat) / kHeatMax * alpha));
+    if (brittle > 0) {
+        float flicker = std::sin(age * kBrittleFlicker) > 0 ? kBrittleFlashAlpha : kBrittleGlowAlpha;
+        out.push_back(kBrittleFlash.faded(flicker * alpha));
+    }
+    if (flash > 0) out.push_back(Color{}.faded(flash / kFlashTime * alpha));
+    return out;
+}
+
 void Enemy::drawHealthBar(World& world) const {
-    if (boss || dead || hp >= maxHp) return;
+    if (boss || dead) return;
     Rect bar = Rect::centered({pos.x, body().top() - kHealthBarGap}, kHealthBarSize);
+    drawSmithMarks(world, {pos.x, bar.top() - kPipSize.y - 2});
+    if (hp >= maxHp) return;
     float fill = std::clamp(hp / maxHp, 0.f, 1.f);
     world.drawAfterLighting([&world, bar, fill] {
         Gfx& gfx = world.gfx();
         gfx.fillRect(bar.grown(1), kHealthBarBack);
         gfx.fillRect({bar.x, bar.y, bar.w * fill, bar.h}, kHealthBarFill);
+    });
+}
+
+void Enemy::drawSmithMarks(World& world, Vec2 at) const {
+    if (dead || (heat <= 0 && brittle <= 0)) return;
+    int pips = heat;
+    bool cracked = brittle > 0 && std::sin(age * kBrittleFlicker) > -0.5f;
+    world.drawAfterLighting([&world, at, pips, cracked] {
+        Gfx& gfx = world.gfx();
+        float w = kHeatMax * (kPipSize.x + kPipGap) - kPipGap;
+        float x = std::round(at.x - w / 2), y = std::round(at.y);
+        for (int i = 0; i < pips; ++i) {
+            Rect pip{x + i * (kPipSize.x + kPipGap), y, kPipSize.x, kPipSize.y};
+            gfx.fillRect(pip.grown(1), kPipBack);
+            gfx.fillRect(pip, kHeatGlow);
+        }
+        if (cracked) {
+            Vec2 c{std::round(at.x), y + 1};
+            gfx.line(c + Vec2{-4, -3}, c + Vec2{0, 1}, kBrittleMark);
+            gfx.line(c + Vec2{0, 1}, c + Vec2{4, -3}, kBrittleMark);
+        }
     });
 }
 
@@ -1238,6 +1432,7 @@ std::unique_ptr<Enemy> makeEnemy(EnemyKind kind, Vec2 pos, World& world, bool su
     case EnemyKind::Spartos: return std::make_unique<Spartos>(pos, world, kSpartosLook, summoned);
     case EnemyKind::Automaton: return std::make_unique<Spartos>(pos, world, kAutomatonLook, summoned);
     case EnemyKind::Bull: return std::make_unique<Bull>(pos, world);
+    case EnemyKind::Crab: return std::make_unique<Crab>(pos, world);
     case EnemyKind::Wisp:
     case EnemyKind::Count: break;
     }

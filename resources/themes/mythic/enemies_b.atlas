@@ -5,6 +5,8 @@ bird.fly       enemies_b.png 1285 0 40 36 20 18 4      10
 bull.breath    enemies_b.png 599  0 40 40 20 20 2      6
 bull.charge    enemies_b.png 680  0 40 40 20 20 2      10
 bull.walk      enemies_b.png 761  0 40 40 20 20 4      6
+crab.snap      enemies_b.png 1446 0 40 32 20 18 2      0
+crab.walk      enemies_b.png 1527 0 40 32 20 18 4      8
 jelly.pulse    enemies_b.png 405  0 32 44 16 18 4      6
 nephele.cast   enemies_b.png 340  0 32 48 16 30 2      0
 nephele.idle   enemies_b.png 534  0 32 44 16 26 2      3

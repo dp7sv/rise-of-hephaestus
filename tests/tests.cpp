@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <format>
 #include <string>
@@ -6,6 +7,7 @@
 #include "game/dungeon.h"
 #include "game/items.h"
 #include "game/roomdata.h"
+#include "game/smith.h"
 
 using namespace hh;
 
@@ -204,6 +206,17 @@ void testItems() {
     }
 }
 
+// Heat builds and caps, a shock pays out per heat and leaves 3+ heat brittle, a shatter doubles the blow.
+void testSmithCycle() {
+    int heat = 0;
+    for (int i = 0; i < 7; ++i) heat = heatAfterForge(heat, false);
+    CHECK(heat == kHeatMax);
+    CHECK(heatAfterForge(0, true) == 2 && heatAfterForge(4, true) == kHeatMax);
+    CHECK(std::abs(shockDamage(3, 10) - 18) < 1e-3f);
+    CHECK(!shockMakesBrittle(2) && shockMakesBrittle(3));
+    CHECK(hammerDamage(22, true) == 44 && hammerDamage(22, false) == 22);
+}
+
 }  // namespace
 
 int main() {
@@ -211,6 +224,7 @@ int main() {
     testParser();
     testLibrary();
     testItems();
+    testSmithCycle();
     if (failures()) std::printf("%d check(s) failed\n", failures());
     else std::printf("all tests passed\n");
     return failures() ? 1 : 0;

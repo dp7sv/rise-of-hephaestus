@@ -4,9 +4,11 @@
 
 #include "core/input.h"
 #include "core/math.h"
+#include "game/defs.h"
 
 namespace hh {
 
+class Enemy;
 class World;
 
 // Plays the game on its own for soak tests: fights what is in the room,
@@ -23,7 +25,10 @@ private:
     };
 
     Vec2 fight(World& world, Input& input);
+    void chooseFlame(World& world, const Enemy* target, Input& input, float dt);
     Vec2 explore(World& world, Input& input, float dt);
+    // Steers out of the path of enemy shots about to hit, harder the sooner they would land.
+    Vec2 dodgeShots(World& world) const;
     Vec2 walkThroughDoor(World& world, int door) const;
     Vec2 avoidance(World& world, bool walls, bool lava) const;
     bool pursue(const GoalKey& key, float dt);
@@ -39,6 +44,9 @@ private:
     GoalKey goal_;
     bool hasGoal_ = false;
     float goalTimer_ = 0;
+    float quenchTimer_ = 0;
+    float hugTimer_ = 0;
+    float backOff_ = 0;
     std::vector<GoalKey> skipped_;
 };
 

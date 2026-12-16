@@ -1,5 +1,7 @@
 import math
 
+from PIL import ImageOps
+
 from . import enemies_b_kit as kit
 
 BIG, SMALL = 56, 40
@@ -172,3 +174,95 @@ def jelly(phase):
     _arms(img, rim, phase)
     _bell(img, rx, h, rim)
     return kit.contour(img)
+
+
+CRAB_W, CRAB_H = 40, 32
+CRAB_CX, CRAB_CY = 19.5, 17
+CRAB_RX, CRAB_RY = 12, 7
+CRAB_LEGS = (-4, 0, 4)
+CRAB_EYE = 3.5
+CLAW_LOW = ((9, 7), math.radians(15), 0.7)
+CLAW_RAISED = ((13, -7), math.radians(-95), 1.0)
+CLAW_SHUT = ((6, 8), math.radians(0), 0.0)
+
+
+# One left walking leg: clay segments out to a black knee and down to a slip tip, lifted by lift pixels.
+def _crab_leg(img, dy, lift):
+    hx, hy = CRAB_CX - CRAB_RX + 3, CRAB_CY + dy
+    kx, ky = hx - 6, hy - 3 - lift + dy * 0.4
+    fx, fy = kx - 3, hy + 4 - lift + dy * 0.5
+    kit.line(img, [(hx, hy), (kx, ky)], "C0", 2)
+    kit.line(img, [(kx, ky), (fx, fy)], "C0", 2)
+    kit.dot(img, round(kx), round(ky), "K0")
+    kit.dot(img, round(fx), round(fy), "W0")
+
+
+# Left claw: a clay arm to a red palm with two black-tipped fingers pointing at angle a, parted by gape.
+def _crab_claw(back, front, pos, a, gape):
+    px_, py_ = CRAB_CX - pos[0], CRAB_CY + pos[1]
+    kit.line(back, [(CRAB_CX - CRAB_RX + 5, CRAB_CY + 2), (px_, py_)], "C0", 3)
+    for s, length in ((-1, 7), (1, 6)):
+        f = a + s * (0.22 + gape * 0.45)
+        tip = kit.polar(px_, py_, f, length)
+        bl = kit.polar(px_, py_, f - math.pi / 2, 2.2)
+        br = kit.polar(px_, py_, f + math.pi / 2, 2.2)
+        kit.poly(front, [bl, br, tip], "R1")
+        kit.dot(front, round(tip[0]), round(tip[1]), "K0")
+    kit.disc(front, px_, py_, 3, "R1", 3)
+    kit.dot(front, round(px_ - 1), round(py_ - 1), "W0")
+
+
+# Left half of the limbs as (back, front) layers: legs and arm behind the shell, claw in front.
+def _crab_side(lifts, claw, bob):
+    back, front = kit.new(CRAB_W, CRAB_H), kit.new(CRAB_W, CRAB_H)
+    for dy, lift in zip(CRAB_LEGS, lifts):
+        _crab_leg(back, dy + bob, lift)
+    pos, a, gape = claw
+    _crab_claw(back, front, (pos[0], pos[1] + bob), a, gape)
+    return back, front
+
+
+# Carapace: clay shell with a light top-left, a black band of slip dots along the front, and stalked eyes.
+def _crab_shell(img, bob):
+    cy = CRAB_CY + bob
+    for ex in (CRAB_CX - CRAB_EYE, CRAB_CX + CRAB_EYE):
+        kit.line(img, [(ex, cy - CRAB_RY - 3), (ex, cy - CRAB_RY + 1)], "K0")
+    kit.disc(img, CRAB_CX, cy, CRAB_RX, "C1", CRAB_RY)
+    kit.disc(img, CRAB_CX - 4, cy - 3, 5, "C2", 2)
+    for x in range(CRAB_W):
+        for y in (cy + 2, cy + 3, cy + 4):
+            if kit.key_at(img, x, y) == "C1":
+                kit.dot(img, x, y, "K0")
+        if round(x - CRAB_CX + 0.5) % 3 == 0 and kit.key_at(img, x, cy + 3):
+            kit.dot(img, x, cy + 3, "W0")
+    for ex in (CRAB_CX - CRAB_EYE, CRAB_CX + CRAB_EYE):
+        kit.disc(img, ex, cy - CRAB_RY - 3, 1, "K0")
+        kit.dot(img, round(ex - 0.5), cy - CRAB_RY - 4, "W0")
+
+
+# Whole crab: per-leg lifts for the left and right side, claws posed, shell bobbed.
+def _crab(left, right, claw, bob=0):
+    lb, lf = _crab_side(left, claw, bob)
+    rb, rf = (ImageOps.mirror(i) for i in _crab_side(right, claw, bob))
+    img = kit.new(CRAB_W, CRAB_H)
+    img.alpha_composite(lb)
+    img.alpha_composite(rb)
+    _crab_shell(img, bob)
+    img.alpha_composite(lf)
+    img.alpha_composite(rf)
+    return kit.contour(img)
+
+
+# Crab walk frame: legs step in alternating sets while the shell bobs.
+def crab_walk(phase):
+    a_set = 2 if phase == 1 else 0
+    b_set = 2 if phase == 3 else 0
+    return _crab((a_set, b_set, a_set), (b_set, a_set, b_set), CLAW_LOW, bob=-1 if phase % 2 else 0)
+
+
+# Crab snap frame: 0 claws raised wide and open, 1 claws snapped shut in front.
+def crab_snap(phase):
+    flat = (0, 0, 0)
+    if phase == 0:
+        return _crab(flat, flat, CLAW_RAISED, bob=-1)
+    return _crab(flat, flat, CLAW_SHUT, bob=1)

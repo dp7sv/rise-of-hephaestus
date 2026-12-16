@@ -29,8 +29,17 @@ constexpr float kDodgeRadius = 90;
 constexpr float kDodgeSpeed = 140;
 constexpr float kPanicRadius = 22;
 constexpr float kAvoidWeight = 1.4f;
+constexpr float kShotLookAhead = 0.6f;
+constexpr float kShotClearance = 14;
+constexpr float kShotDodgeWeight = 2.5f;
+constexpr float kZoneMargin = 16;
+constexpr float kHugLimit = 1.2f;
+constexpr float kBackOffTime = 2;
 constexpr float kWallMargin = 48;
 constexpr float kLavaMargin = 18;
+constexpr int kQuenchHeat = 3;
+constexpr float kQuenchHold = 0.7f;
+constexpr float kShatterReach = 26;
 
 constexpr float kTakeRange = 14;
 constexpr float kPortalStepOff = 48;
@@ -67,6 +76,7 @@ Input Bot::think(World& world, float dt) {
     }
 
     Vec2 move = world.hostile() ? fight(world, input) : explore(world, input, dt);
+    if (!world.hostile()) chooseFlame(world, nullptr, input, dt);
 
     if (wanderTimer_ > 0) {
         wanderTimer_ -= dt;
@@ -115,7 +125,7 @@ Vec2 Bot::fight(World& world, Input& input) {
         }
     }
 
-    Vec2 move = avoidance(world, true, true) * kAvoidWeight;
+    Vec2 move = avoidance(world, true, true) * kAvoidWeight + dodgeShots(world) * kShotDodgeWeight;
     const Enemy* focus = target ? target : nearest;
     if (!focus) return move + normalized(world.room().walk.center() - player.pos);
 
@@ -126,9 +136,20 @@ Vec2 Bot::fight(World& world, Input& input) {
     Vec2 tangent = Vec2{-dir.y, dir.x} * side;
     float lo = focus->boss ? kBossNear : kKeepNear;
     float hi = focus->boss ? kBossFar : kKeepFar;
+    backOff_ = std::max(0.f, backOff_ - kTick);
+    hugTimer_ = focus->boss && d < kBossNear ? hugTimer_ + kTick : 0;
+    if (hugTimer_ > kHugLimit) {
+        hugTimer_ = 0;
+        backOff_ = kBackOffTime;
+    }
+    if (target && target->brittle > 0 && backOff_ <= 0) {
+        lo = 0;
+        hi = std::max(target->size.x, target->size.y) / 2 + kShatterReach;
+    }
     float radial = d < lo ? -1.f : d > hi ? 1.f : 0.f;
     move += dir * radial + tangent * kStrafeWeight;
 
+    chooseFlame(world, target, input, kTick);
     if (target) {
         input.aim = dir;
         float reach = d - std::min(target->size.x, target->size.y) / 2;
@@ -150,6 +171,25 @@ Vec2 Bot::fight(World& world, Input& input) {
         }
     }
     return move;
+}
+
+// Plays the smith's cycle: Forge by default, one Quench shot once the target holds enough heat.
+void Bot::chooseFlame(World& world, const Enemy* target, Input& input, float dt) {
+    FireType fire = world.player().fire;
+    if (fire == FireType::Quench) {
+        quenchTimer_ -= dt;
+        bool spent = !target || target->heat == 0;
+        if (spent || quenchTimer_ <= 0) input.selectFire = static_cast<int>(FireType::Forge);
+        return;
+    }
+    if (fire != FireType::Forge) {
+        input.selectFire = static_cast<int>(FireType::Forge);
+        return;
+    }
+    if (target && target->heat >= kQuenchHeat) {
+        input.selectFire = static_cast<int>(FireType::Quench);
+        quenchTimer_ = kQuenchHold;
+    }
 }
 
 // Quiet-room behaviour: chests, loot, items, then the next unexplored room or the portal.
@@ -242,7 +282,7 @@ Vec2 Bot::walkThroughDoor(World& world, int door) const {
     return normalized(delta);
 }
 
-// Repulsion from walls and corners and from lava near the hero's feet.
+// Repulsion from walls and corners and from lava and hazard zones near the hero's feet.
 Vec2 Bot::avoidance(World& world, bool walls, bool lava) const {
     Vec2 pos = world.player().pos;
     const Room& room = world.room();
@@ -267,6 +307,34 @@ Vec2 Bot::avoidance(World& world, bool walls, bool lava) const {
                 push += away * ((kLavaMargin - d) / kLavaMargin);
             }
         }
+        for (const Zone& z : room.zones) {
+            float d = distance(pos, z.pos);
+            float reach = z.radius + kZoneMargin;
+            if (d >= reach) continue;
+            Vec2 away = d > 0.5f ? normalized(pos - z.pos) : Vec2{1, 0};
+            push += away * (2 * (reach - d) / reach);
+        }
+    }
+    return push;
+}
+
+Vec2 Bot::dodgeShots(World& world) const {
+    const Player& player = world.player();
+    Vec2 me = player.center();
+    Vec2 push;
+    for (const Projectile& s : world.shots()) {
+        if (s.dead || s.fromPlayer) continue;
+        Vec2 rel = me - s.pos;
+        float speed2 = dot(s.vel, s.vel);
+        float along = dot(rel, s.vel);
+        if (speed2 < 1 || along <= 0) continue;
+        float t = along / speed2;
+        if (t > kShotLookAhead) continue;
+        Vec2 miss = rel - s.vel * t;
+        float gap = length(miss);
+        if (gap > s.radius + kShotClearance + player.body().w / 2) continue;
+        Vec2 away = gap > 0.5f ? miss / gap : normalized(Vec2{-s.vel.y, s.vel.x});
+        push += away * (1 - t / kShotLookAhead);
     }
     return push;
 }

@@ -33,6 +33,8 @@ struct Options {
     int startArea = 0;
     int startFloor = 0;
     bool startAtBoss = false;
+    // Start with the level and items typical for the start area and floor.
+    bool kit = false;
     std::string dumpAudioDir;
     // Style chosen on the command line; empty to use the saved one.
     std::string theme;
@@ -68,6 +70,7 @@ private:
     };
 
     void startRun();
+    void applyKit();
     void startFloor(Area area, int floor);
     void advanceFloor();
     void runTick();

@@ -30,6 +30,8 @@ def build(out_dir):
     sheet.add("bull.charge", _imgs("bull.charge", [bull.charge(i) for i in range(2)]), fps=10)
     sheet.add("bull.breath", _imgs("bull.breath", [bull.breath(i) for i in range(2)]), fps=6)
     sheet.add("jelly.pulse", _imgs("jelly.pulse", [sea.jelly(i) for i in range(4)]), fps=6)
+    sheet.add("crab.walk", _imgs("crab.walk", [sea.crab_walk(i) for i in range(4)]), fps=8)
+    sheet.add("crab.snap", _imgs("crab.snap", [sea.crab_snap(i) for i in range(2)]), fps=0)
     sheet.add("bird.fly", _imgs("bird.fly", [dark_glaze(bird.fly(i), BIRD_BODY) for i in range(4)]), fps=10)
     sheet.add("bird.dive", _imgs("bird.dive", [dark_glaze(bird.dive(), BIRD_BODY)]), fps=0)
     sheet.add("nephele.idle", _imgs("nephele.idle", [nymph.idle(i) for i in range(2)]), fps=3)

@@ -16,7 +16,7 @@ enum class PropKind {
     Rock, Trunk, Torch, Count
 };
 
-enum class EnemyKind { Wisp, Jelly, Bird, Nephele, Tripod, Gadfly, Spartos, Automaton, Bull, Count };
+enum class EnemyKind { Wisp, Jelly, Bird, Nephele, Tripod, Gadfly, Spartos, Automaton, Bull, Crab, Count };
 
 // Names used in room files, e.g. "lava_small" or "spartos".
 std::string_view propName(PropKind kind);

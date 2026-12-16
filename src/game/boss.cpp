@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "game/enemy.h"
 #include "game/player.h"
@@ -14,8 +15,9 @@ namespace hh {
 
 namespace {
 
-constexpr std::array<int, kAreaCount> kBossShotDamage{1, 1, 1, 2, 2};
-constexpr std::array<int, kAreaCount> kBossContactDamage{2, 2, 3, 3, 3};
+constexpr std::array<float, kAreaCount> kBossHp{3200, 15000, 19000, 21000, 30000};
+constexpr std::array<int, kAreaCount> kBossShotDamage{1, 1, 2, 2, 3};
+constexpr std::array<int, kAreaCount> kBossContactDamage{2, 2, 3, 3, 4};
 constexpr float kFirstAttackDelay = 1.5f;
 constexpr float kBossShotLife = 7;
 constexpr int kPlacementTries = 24;
@@ -128,16 +130,15 @@ void announcePhase(World& world, std::string title, std::string subtitle = {}) {
 }
 
 // Fills in the stats every boss shares.
-void setupBoss(Enemy& e, const World& world, float health, int xpValue, Vec2 bodySize, bool walker) {
+void setupBoss(Enemy& e, const World& world, int xpValue, Vec2 bodySize, bool walker) {
     e.boss = true;
-    e.hp = e.maxHp = health;
+    e.hp = e.maxHp = kBossHp[static_cast<size_t>(world.area())];
     e.xp = xpValue;
     e.size = bodySize;
     e.contactDamage = kBossContactDamage[static_cast<size_t>(world.area())];
     e.flying = !walker;
 }
 
-constexpr float kTalosHp = 950;
 constexpr int kTalosXp = 100;
 constexpr Vec2 kTalosSize{60, 60};
 constexpr float kTalosHeadHeight = 66;
@@ -147,42 +148,64 @@ constexpr Color kTalosEmber{255, 120, 50, 150};
 constexpr Color kTalosEnragedTint{255, 175, 165, 255};
 constexpr float kTalosEnrageAt = 0.5f;
 constexpr float kTalosEnrageSpeed = 1.25f;
+constexpr float kTalosArmour = 0.4f;
+constexpr float kTalosHeelScale = 2.0f;
+constexpr float kTalosArmourBannerAt = 3.0f;
 constexpr float kTalosProwlTime = 1.6f;
 constexpr float kTalosProwlSpeed = 55;
 constexpr float kTalosStopDistance = 30;
 constexpr float kTalosThrowWarn = 0.5f;
-constexpr int kTalosVolleys = 3;
-constexpr float kTalosVolleyGap = 0.35f;
-constexpr int kTalosFan = 3;
-constexpr int kTalosFanEnraged = 5;
-constexpr float kTalosFanSpread = deg(16);
-constexpr float kTalosThrowSpeed = 150;
+constexpr float kTalosThrowHold = 0.5f;
+constexpr Vec2 kTalosHand{0, -50};
+constexpr int kTalosBoulders = 3;
+constexpr int kTalosBouldersHot = 5;
+constexpr float kBoulderFlight = 0.9f;
+constexpr float kBoulderRadius = 26;
+constexpr float kBoulderArc = 90;
+constexpr float kBoulderRock = 8;
+constexpr float kBoulderScatterMin = 70;
+constexpr float kBoulderScatterMax = 140;
+constexpr float kBoulderShake = 3;
 constexpr float kTalosChargeWarn = 0.7f;
 constexpr float kTalosChargeSpeed = 420;
 constexpr float kTalosChargeTime = 1.2f;
-constexpr float kTalosStunTime = 1.4f;
-constexpr float kTalosStunDamage = 1.5f;
+constexpr float kTalosStunTime = 2.2f;
 constexpr float kTalosWallShake = 6;
+constexpr float kTalosStompRange = 90;
+constexpr float kTalosStompPatience = 0.7f;
+constexpr float kTalosStompWarn = 0.6f;
+constexpr float kTalosStompRecover = 0.5f;
+constexpr float kTalosStompRadius = 80;
+constexpr float kTalosStompWave = 0.3f;
+constexpr float kTalosStompShake = 6;
 constexpr float kTalosCallWarn = 0.8f;
 constexpr float kTalosCallChance = 0.35f;
 constexpr int kTalosCallSummons = 2;
 constexpr int kTalosMaxMinions = 4;
 constexpr Color kTalosCallColor{255, 190, 90, 255};
+constexpr Color kRockDark{95, 80, 70, 255};
+constexpr Color kRockLight{160, 140, 120, 255};
+constexpr Color kDust{180, 170, 160, 255};
 
-// Bronze giant: stalks, hurls fans of molten bronze, charges into walls, where his heel lies open, and,
-// running hot, calls automatons.
+// Bronze giant: armoured against plain blows, lobs boulders at marked rings, stomps a hero who crowds him,
+// charges into walls, where his heel lies open, and, running hot, calls automatons.
 class Talos final : public Enemy {
 public:
     Talos(World& world, Vec2 at) : Enemy(areaDef(world.area()).bossName, at) {
-        setupBoss(*this, world, kTalosHp, kTalosXp, kTalosSize, true);
+        setupBoss(*this, world, kTalosXp, kTalosSize, true);
     }
 
     void update(World& world, float dt) override;
     void draw(World& world) const override;
-    bool hurt(World& world, float amount, Vec2 knockback, Hit hit) override;
+    float damageScale(Hit hit) const override;
 
 private:
-    enum class State { Intro, Prowl, ThrowWarn, Throw, ChargeWarn, Charge, Stunned, CallWarn };
+    enum class State { Intro, Prowl, ThrowWarn, Throw, ChargeWarn, Charge, Stunned, CallWarn, StompWarn, Stomp };
+
+    struct Boulder {
+        Vec2 from, to;
+        float age = 0;
+    };
 
     void enter(State s, float time) {
         state_ = s;
@@ -191,21 +214,34 @@ private:
     float speedScale() const { return enraged_ ? kTalosEnrageSpeed : 1.f; }
     void prowl(World& world, float dt);
     void chooseAttack(World& world);
-    void hurl(World& world);
+    void startStomp(World& world);
+    void stomp(World& world);
+    void lob(World& world);
+    void updateBoulders(World& world, float dt);
     void charge(World& world, float dt);
     void call(World& world);
+    void drawBoulders(World& world) const;
     std::pair<SpriteId, int> pose(const Theme& theme) const;
 
     State state_ = State::Intro;
     float timer_ = 0;
-    int volleysLeft_ = 0;
+    float close_ = 0;
+    float wave_ = 0;
     Vec2 chargeDir_{0, 1};
+    std::vector<Boulder> boulders_;
     bool enraged_ = false;
+    bool warned_ = false;
 };
 
-// Runs the prowl, attack and recovery cycle.
+// Runs the prowl, attack and recovery cycle and the boulders in flight.
 void Talos::update(World& world, float dt) {
+    wave_ = std::max(0.f, wave_ - dt);
+    updateBoulders(world, dt);
     if (!tick(world, dt)) return;
+    if (!warned_ && age >= kTalosArmourBannerAt) {
+        warned_ = true;
+        world.banner("Bronze turns the flame", "Heat it, quench it, break it");
+    }
     if (!enraged_ && hp <= maxHp * kTalosEnrageAt) {
         enraged_ = true;
         announcePhase(world, "Talos runs hot", "The ichor in his vein glows");
@@ -217,16 +253,11 @@ void Talos::update(World& world, float dt) {
         break;
     case State::Prowl:
         prowl(world, dt);
-        if (timer_ <= 0) chooseAttack(world);
+        if (close_ >= kTalosStompPatience) startStomp(world);
+        else if (timer_ <= 0) chooseAttack(world);
         break;
     case State::ThrowWarn:
-        if (timer_ <= 0) {
-            volleysLeft_ = kTalosVolleys;
-            enter(State::Throw, 0);
-        }
-        break;
-    case State::Throw:
-        if (timer_ <= 0) hurl(world);
+        if (timer_ <= 0) lob(world);
         break;
     case State::ChargeWarn:
         if (timer_ <= 0) {
@@ -237,7 +268,12 @@ void Talos::update(World& world, float dt) {
     case State::Charge:
         charge(world, dt);
         break;
+    case State::StompWarn:
+        if (timer_ <= 0) stomp(world);
+        break;
+    case State::Throw:
     case State::Stunned:
+    case State::Stomp:
         if (timer_ <= 0) enter(State::Prowl, kTalosProwlTime);
         break;
     case State::CallWarn:
@@ -246,19 +282,22 @@ void Talos::update(World& world, float dt) {
     }
 }
 
-// Walks toward the hero.
+// Walks toward the hero and counts how long they have stood close.
 void Talos::prowl(World& world, float dt) {
     Vec2 to = world.player().pos - pos;
+    close_ = length(to) < kTalosStompRange ? close_ + dt : 0;
     if (length(to) < kTalosStopDistance) return;
     world.moveBody(pos, size, normalized(to) * (kTalosProwlSpeed * speedScale() * pace() * dt), flying);
 }
 
-// Picks the next attack and starts its warning.
+// Picks the next attack and starts its warning: a stomp when the hero is close.
 void Talos::chooseAttack(World& world) {
-    if (enraged_ && livingMinions(world, this) < kTalosMaxMinions && world.rng().chance(kTalosCallChance)) {
+    if (distance(world.player().pos, pos) < kTalosStompRange) {
+        startStomp(world);
+    } else if (enraged_ && livingMinions(world, this) < kTalosMaxMinions && world.rng().chance(kTalosCallChance)) {
         world.audio().play(Sfx::Roar, 0.7f);
         enter(State::CallWarn, kTalosCallWarn);
-    } else if (world.rng().chance(0.5f)) {
+    } else if (world.rng().chance(0.55f)) {
         world.audio().play(Sfx::Warn);
         enter(State::ThrowWarn, kTalosThrowWarn);
     } else {
@@ -269,14 +308,55 @@ void Talos::chooseAttack(World& world) {
     }
 }
 
-// Hurls one volley of molten bronze.
-void Talos::hurl(World& world) {
-    Vec2 mouth = pos + Vec2{0, -20};
-    fireFan(world, mouth, aimAtHero(world, mouth), enraged_ ? kTalosFanEnraged : kTalosFan, kTalosFanSpread,
-            kTalosThrowSpeed, kOrange);
-    world.audio().play(Sfx::Fireball, 0.6f);
-    if (--volleysLeft_ > 0) enter(State::Throw, kTalosVolleyGap);
-    else enter(State::Prowl, kTalosProwlTime);
+// Raises a foot to stomp.
+void Talos::startStomp(World& world) {
+    close_ = 0;
+    world.audio().play(Sfx::Warn);
+    enter(State::StompWarn, kTalosStompWarn);
+}
+
+// Brings the foot down: a shockwave that hurts and throws back a hero in reach.
+void Talos::stomp(World& world) {
+    wave_ = kTalosStompWave;
+    world.shake(kTalosStompShake);
+    world.audio().play(Sfx::Thunder, 0.6f);
+    world.burst(pos + Vec2{0, size.y / 2}, kDust, 24, 140);
+    if (distance(world.player().pos, pos) < kTalosStompRadius) world.bossBlow(contactDamage, pos);
+    enter(State::Stomp, kTalosStompRecover);
+}
+
+// Lobs a boulder at the hero and the rest at points around them.
+void Talos::lob(World& world) {
+    const Rect& walk = world.room().walk;
+    Vec2 target = world.player().pos;
+    int count = enraged_ ? kTalosBouldersHot : kTalosBoulders;
+    float turn = world.rng().real(0, 2 * kPi);
+    for (int i = 0; i < count; ++i) {
+        Vec2 at = target;
+        if (i > 0) {
+            float a = turn + 2 * kPi * static_cast<float>(i) / static_cast<float>(count - 1);
+            at += fromAngle(a) * world.rng().real(kBoulderScatterMin, kBoulderScatterMax);
+        }
+        at.x = std::clamp(at.x, walk.left() + kBoulderRadius, walk.right() - kBoulderRadius);
+        at.y = std::clamp(at.y, walk.top() + kBoulderRadius, walk.bottom() - kBoulderRadius);
+        boulders_.push_back({pos + kTalosHand, at});
+    }
+    world.audio().play(Sfx::Slash, 0.7f);
+    enter(State::Throw, kTalosThrowHold);
+}
+
+// Flies the boulders and lands those that arrive, hurting a hero inside the ring.
+void Talos::updateBoulders(World& world, float dt) {
+    Player& hero = world.player();
+    for (Boulder& b : boulders_) {
+        b.age += dt;
+        if (b.age < kBoulderFlight) continue;
+        world.shake(kBoulderShake);
+        world.audio().play(Sfx::Thunder, 0.35f);
+        world.burst(b.to, kRockLight, 14, 110);
+        if (distance(hero.pos, b.to) <= kBoulderRadius) world.damagePlayer(bossDamage(world), b.to);
+    }
+    std::erase_if(boulders_, [](const Boulder& b) { return b.age >= kBoulderFlight; });
 }
 
 // Dashes along the locked line; a wall stuns.
@@ -285,7 +365,7 @@ void Talos::charge(World& world, float dt) {
     if (r.hitX || r.hitY) {
         world.shake(kTalosWallShake);
         world.audio().play(Sfx::Thunder, 0.5f);
-        world.burst(pos + chargeDir_ * (size.x / 2), Color{180, 170, 160, 255}, 20, 110);
+        world.burst(pos + chargeDir_ * (size.x / 2), kDust, 20, 110);
         world.floatText(pos + Vec2{0, -60}, "Heel exposed!", Color{255, 230, 120, 255});
         enter(State::Stunned, kTalosStunTime);
     } else if (timer_ <= 0) {
@@ -300,17 +380,21 @@ void Talos::call(World& world) {
     enter(State::Prowl, kTalosProwlTime);
 }
 
-// Takes extra damage at the heel while stunned against a wall.
-bool Talos::hurt(World& world, float amount, Vec2 knockback, Hit hit) {
-    return Enemy::hurt(world, state_ == State::Stunned ? amount * kTalosStunDamage : amount, knockback, hit);
+// Bronze turns flames and plain blows; shock, brittleness and shatters get through, and the heel takes double.
+float Talos::damageScale(Hit hit) const {
+    if (state_ == State::Stunned) return kTalosHeelScale;
+    if (brittle > 0 || hit == Hit::Shock || hit == Hit::Shatter) return 1;
+    return kTalosArmour;
 }
 
 // Sprite and frame for the giant's current state.
 std::pair<SpriteId, int> Talos::pose(const Theme& theme) const {
     switch (state_) {
-    case State::ThrowWarn: return {SpriteId::TalosThrow, 0};
+    case State::ThrowWarn:
+    case State::StompWarn: return {SpriteId::TalosThrow, 0};
     case State::Throw: return {SpriteId::TalosThrow, 1};
-    case State::ChargeWarn: return {SpriteId::TalosCharge, 0};
+    case State::ChargeWarn:
+    case State::Stomp: return {SpriteId::TalosCharge, 0};
     case State::Charge: return {SpriteId::TalosCharge, theme.frameAt(SpriteId::TalosCharge, age)};
     case State::Stunned: return {SpriteId::TalosStunned, theme.frameAt(SpriteId::TalosStunned, age)};
     case State::CallWarn: return {SpriteId::TalosCall, 0};
@@ -320,7 +404,26 @@ std::pair<SpriteId, int> Talos::pose(const Theme& theme) const {
     return {SpriteId::TalosIdle, theme.frameAt(SpriteId::TalosIdle, age)};
 }
 
-// Draws the giant, his molten glow, warnings and stun stars.
+// Draws each boulder's landing ring, its shadow and the rock on its arc.
+void Talos::drawBoulders(World& world) const {
+    for (const Boulder& b : boulders_) {
+        float t = std::clamp(b.age / kBoulderFlight, 0.f, 1.f);
+        Vec2 ground = lerp(b.from, b.to, t);
+        Vec2 rock = ground - Vec2{0, kBoulderArc * 4 * t * (1 - t)};
+        Vec2 to = b.to;
+        world.drawShadow(ground, kBoulderRock * 2 * (0.5f + 0.5f * t), 0.4f + 0.6f * t);
+        world.drawAfterLighting([&world, to, rock, t] {
+            Gfx& g = world.gfx();
+            g.fillCircle(to, kBoulderRadius, kWarnRed.faded(0.1f + 0.2f * t));
+            g.ring(to, kBoulderRadius, 1.5f, kWarnRed.faded(0.6f));
+            g.ring(to, kBoulderRadius * t, 2, kWarnRed.faded(0.5f + 0.5f * t));
+            g.fillCircle(rock, kBoulderRock, kRockDark);
+            g.fillCircle(rock - Vec2{2, 2}, kBoulderRock * 0.55f, kRockLight);
+        });
+    }
+}
+
+// Draws the giant, his molten glow, warnings, stomp wave, boulders and stun stars.
 void Talos::draw(World& world) const {
     if (state_ == State::ChargeWarn) {
         Vec2 from = pos, end = rayToEdge(world.room().walk, pos, chargeDir_, size / 2);
@@ -329,9 +432,25 @@ void Talos::draw(World& world) const {
         world.drawAfterLighting(
             [&world, from, end, half, p] { drawLane(world.gfx(), from, end, half, kWarnRed.faded(0.4f + 0.6f * p)); });
     }
+    if (state_ == State::StompWarn || wave_ > 0) {
+        Vec2 at = pos;
+        bool warning = state_ == State::StompWarn;
+        float p = warning ? 1 - timer_ / kTalosStompWarn : 1 - wave_ / kTalosStompWave;
+        world.drawAfterLighting([&world, at, warning, p] {
+            Gfx& g = world.gfx();
+            if (warning) {
+                g.fillCircle(at, kTalosStompRadius, kWarnRed.faded(0.08f + 0.15f * p));
+                g.ring(at, kTalosStompRadius, 2, kWarnRed.faded(0.5f + 0.5f * p));
+            } else {
+                g.ring(at, kTalosStompRadius * (0.4f + 0.6f * p), 4, kDust.faded(1 - p));
+                g.ring(at, kTalosStompRadius * (0.3f + 0.6f * p), 2, kOrange.faded(1 - p));
+            }
+        });
+    }
     auto [sprite, frame] = pose(world.theme());
     drawBody(world, sprite, frame, {.tint = enraged_ ? kTalosEnragedTint : Color{}});
     world.addLight(pos + kTalosEmberOffset, kTalosEmberLight, kTalosEmber);
+    drawBoulders(world);
 
     switch (state_) {
     case State::ThrowWarn:
@@ -339,6 +458,9 @@ void Talos::draw(World& world) const {
         break;
     case State::ChargeWarn:
         drawWarning(world, 1 - timer_ / kTalosChargeWarn, kWarnRed);
+        break;
+    case State::StompWarn:
+        drawWarning(world, 1 - timer_ / kTalosStompWarn, kWarnRed);
         break;
     case State::CallWarn:
         drawWarning(world, 1 - timer_ / kTalosCallWarn, kTalosCallColor);
@@ -360,12 +482,11 @@ void Talos::draw(World& world) const {
     }
 }
 
-constexpr float kKetosHp = 650;
 constexpr int kKetosXp = 60;
 constexpr Vec2 kKetosSize{60, 80};
 constexpr float kKetosRippleRise = 8;
 constexpr float kKetosEnrageAt = 0.5f;
-constexpr float kKetosQuick = 0.7f;
+constexpr float kKetosQuick = 0.8f;
 constexpr float kKetosRiseTime = 0.5f;
 constexpr float kKetosSinkTime = 0.5f;
 constexpr float kKetosUnderTime = 1.0f;
@@ -379,35 +500,35 @@ constexpr float kKetosBurstGap = 0.4f;
 constexpr int kKetosBurstOrbs = 3;
 constexpr float kKetosBurstSpread = deg(10);
 constexpr float kKetosBurstSpeed = 170;
-constexpr int kKetosSpiralOrbs = 24;
+constexpr int kKetosSpiralOrbs = 16;
 constexpr float kKetosSpiralTime = 1.6f;
 constexpr float kKetosSpiralTurn = deg(27);
 constexpr float kKetosSpiralSpeed = 115;
 constexpr Color kKetosSpiralColor{170, 140, 255, 255};
 
 constexpr Vec2 kWhirlSize{60, 60};
-constexpr float kWhirlInhaleSpin = 2.5f;
 constexpr float kWhirlHp = 1;
 constexpr int kWhirlContactDamage = 1;
-constexpr float kWhirlDrift = 35;
-constexpr float kWhirlStopDistance = 20;
-constexpr float kWhirlPullRadius = 260;
-constexpr float kWhirlPullEdge = 30;
-constexpr float kWhirlPullCentre = 95;
-constexpr float kWhirlInhalePull = 2.4f;
-constexpr float kWhirlCycleMin = 6.5f;
-constexpr float kWhirlCycleMax = 7.5f;
-constexpr float kWhirlInhaleWarn = 0.6f;
-constexpr float kWhirlInhaleTime = 1.5f;
-constexpr int kWhirlSpitOrbs = 12;
-constexpr float kWhirlSpitSpeed = 105;
+constexpr float kWhirlEndInset = 140;
+constexpr float kWhirlPullRadius = 230;
+constexpr float kWhirlPullEdge = 15;
+constexpr float kWhirlPullCentre = 110;
+constexpr float kWhirlSpinUp = 1.5f;
+constexpr float kWhirlActive = 7.0f;
+constexpr float kWhirlSpitWarn = 0.8f;
+constexpr float kWhirlRest = kWhirlSpinUp + kWhirlActive + kWhirlSpitWarn;
+constexpr float kWhirlRestSpin = 0.3f;
+constexpr float kWhirlActiveSpin = 1.6f;
+constexpr float kWhirlRestAlpha = 0.3f;
+constexpr int kWhirlSpitOrbs = 10;
+constexpr float kWhirlSpitSpeed = 90;
 constexpr Color kWhirlColor{120, 200, 255, 255};
 
 // Sea monster that surfaces near the hero, attacks a few times, and dives again.
 class Ketos final : public Enemy {
 public:
     Ketos(World& world, Vec2 at) : Enemy(areaDef(world.area()).bossName, at) {
-        setupBoss(*this, world, kKetosHp, kKetosXp, kKetosSize, false);
+        setupBoss(*this, world, kKetosXp, kKetosSize, false);
         invulnerable = true;
         touchHurts = false;
         timer_ = kKetosUnderTime;
@@ -543,20 +664,16 @@ void Ketos::burst(World& world) {
     else enter(State::Linger, kKetosLingerTime);
 }
 
-// Fires the next step of the spiral, on two arms when enraged.
+// Fires the next orb of the spiral.
 void Ketos::spiral(World& world) {
-    int arms = enraged_ ? 2 : 1;
-    for (int arm = 0; arm < arms; ++arm) {
-        float a = spiralAngle_ + kPi * static_cast<float>(arm);
-        world.enemyShot(pos, fromAngle(a), kKetosSpiralSpeed, ShotLook::Orb, kKetosSpiralColor, bossDamage(world), 4,
-                        kBossShotLife);
-    }
+    world.enemyShot(pos, fromAngle(spiralAngle_), kKetosSpiralSpeed, ShotLook::Orb, kKetosSpiralColor, bossDamage(world),
+                    4, kBossShotLife);
     spiralAngle_ += kKetosSpiralTurn;
     if (--shotsLeft_ > 0) enter(State::Spiral, spiralTime() / kKetosSpiralOrbs);
     else enter(State::Linger, kKetosLingerTime);
 }
 
-// Takes the Whirlpool down with it.
+// Takes the whirlpools down with it.
 void Ketos::onDeath(World& world) {
     for (auto& e : world.room().enemies) {
         if (e.get() != this && e->name == "Whirlpool") e->dead = true;
@@ -596,10 +713,11 @@ void Ketos::draw(World& world) const {
     }
 }
 
-// Whirlpool that drifts after the hero, drags them in and periodically spits a ring of orbs.
+// One of two fixed whirlpools that take turns: it spins up, drags the hero in, spits a ring of orbs and rests
+// while the other has its turn. Resting, it is faint and harmless.
 class Whirlpool final : public Enemy {
 public:
-    explicit Whirlpool(Vec2 at) : Enemy("Whirlpool", at) {
+    Whirlpool(Vec2 at, bool first) : Enemy("Whirlpool", at) {
         size = kWhirlSize;
         hp = maxHp = kWhirlHp;
         xp = 0;
@@ -607,88 +725,97 @@ public:
         invulnerable = true;
         flat = true;
         blocksClear = false;
-        timer_ = kWhirlCycleMax;
+        if (first) enter(State::SpinUp, kWhirlSpinUp + kFirstAttackDelay);
+        else enter(State::Rest, kWhirlRest + kFirstAttackDelay);
     }
 
     void update(World& world, float dt) override;
     void draw(World& world) const override;
 
 private:
-    enum class State { Drift, InhaleWarn, Inhale };
+    enum class State { Rest, SpinUp, Active, SpitWarn };
 
     void enter(State s, float time) {
         state_ = s;
         timer_ = time;
+        touchHurts = s == State::Active || s == State::SpitWarn;
     }
     void pull(World& world);
+    // How strongly it turns, 0 resting to 1 active.
+    float strength() const;
 
-    State state_ = State::Drift;
+    State state_ = State::Rest;
     float timer_ = 0;
+    float spin_ = 0;
 };
 
-// Drifts, pulls and runs the inhale cycle.
+// Runs the turn cycle and pulls the hero while active.
 void Whirlpool::update(World& world, float dt) {
+    spin_ += dt * lerp(kWhirlRestSpin, kWhirlActiveSpin, strength());
     if (!tick(world, dt)) return;
-    Vec2 to = world.player().pos - pos;
-    if (length(to) > kWhirlStopDistance) {
-        world.moveBody(pos, size, normalized(to) * (kWhirlDrift * pace() * dt), flying);
-    }
-    pull(world);
-
+    if (touchHurts) pull(world);
     timer_ -= dt;
+    if (timer_ > 0) return;
     switch (state_) {
-    case State::Drift:
-        if (timer_ <= 0) {
-            world.audio().play(Sfx::Warn);
-            enter(State::InhaleWarn, kWhirlInhaleWarn);
-        }
+    case State::Rest:
+        world.audio().play(Sfx::Warn, 0.5f);
+        enter(State::SpinUp, kWhirlSpinUp);
         break;
-    case State::InhaleWarn:
-        if (timer_ <= 0) enter(State::Inhale, kWhirlInhaleTime);
+    case State::SpinUp:
+        enter(State::Active, kWhirlActive);
         break;
-    case State::Inhale:
-        if (timer_ <= 0) {
-            float start = world.rng().real(0, 2 * kPi);
-            fireRing(world, pos, kWhirlSpitOrbs, start, kWhirlSpitSpeed, kWhirlColor);
-            world.audio().play(Sfx::Fireball, 0.6f);
-            enter(State::Drift, world.rng().real(kWhirlCycleMin, kWhirlCycleMax));
-        }
+    case State::Active:
+        world.audio().play(Sfx::Warn);
+        enter(State::SpitWarn, kWhirlSpitWarn);
+        break;
+    case State::SpitWarn:
+        fireRing(world, pos, kWhirlSpitOrbs, world.rng().real(0, 2 * kPi), kWhirlSpitSpeed, kWhirlColor);
+        world.audio().play(Sfx::Fireball, 0.6f);
+        enter(State::Rest, kWhirlRest);
         break;
     }
 }
 
-// Drags the hero toward the centre, harder the closer they are and while inhaling.
+float Whirlpool::strength() const {
+    switch (state_) {
+    case State::Rest: return 0;
+    case State::SpinUp: return std::clamp(1 - timer_ / kWhirlSpinUp, 0.f, 1.f);
+    default: return 1;
+    }
+}
+
+// Drags the hero toward the centre, gently at the edge of its reach and hard near the middle.
 void Whirlpool::pull(World& world) {
     Player& hero = world.player();
     if (hero.dead()) return;
     Vec2 to = pos - hero.pos;
     float d = length(to);
     if (d >= kWhirlPullRadius || d < 1) return;
-    float strength = lerp(kWhirlPullCentre, kWhirlPullEdge, d / kWhirlPullRadius);
-    if (state_ == State::Inhale) strength *= kWhirlInhalePull;
-    hero.push(to / d * strength);
+    hero.push(to / d * lerp(kWhirlPullCentre, kWhirlPullEdge, d / kWhirlPullRadius));
 }
 
-// Draws the spinning whirlpool, faster while inhaling, then its reach and the inward rings of an inhale.
+// Draws the whirlpool, faint and slow at rest, with its reach and inward rings once it turns.
 void Whirlpool::draw(World& world) const {
-    float spin = state_ == State::Inhale ? age * kWhirlInhaleSpin : age;
-    drawBody(world, SpriteId::WhirlpoolSpin, world.theme().frameAt(SpriteId::WhirlpoolSpin, spin), {.shadow = false});
+    float s = strength();
+    float alpha = lerp(kWhirlRestAlpha, 1, s);
+    drawBody(world, SpriteId::WhirlpoolSpin, world.theme().frameAt(SpriteId::WhirlpoolSpin, spin_),
+             {.alpha = alpha, .shadow = false});
+    if (s <= 0) return;
     Vec2 at = pos;
-    float strength = state_ == State::Inhale ? 0.8f : state_ == State::InhaleWarn ? 0.4f : 0;
-    float phase = age;
-    world.drawAfterLighting([&world, at, strength, phase] {
+    float phase = spin_;
+    float warn = state_ == State::SpitWarn ? 1 - timer_ / kWhirlSpitWarn : -1;
+    world.drawAfterLighting([&world, at, s, phase, warn] {
         Gfx& gfx = world.gfx();
-        gfx.ring(at, kWhirlPullRadius, 1.5f, kWhirlColor.faded(0.12f));
-        if (strength <= 0) return;
+        gfx.ring(at, kWhirlPullRadius, 1.5f, kWhirlColor.faded(0.25f * s));
         for (int k = 0; k < 3; ++k) {
-            float t = fract(phase * 1.2f + static_cast<float>(k) / 3);
+            float t = fract(phase + static_cast<float>(k) / 3);
             float r = lerp(kWhirlPullRadius * 0.85f, kWhirlSize.x / 2, t);
-            gfx.ring(at, r, 2.5f, kWhirlColor.faded(strength * (0.3f + 0.7f * t)));
+            gfx.ring(at, r, 2, kWhirlColor.faded(s * (0.2f + 0.5f * t)));
         }
+        if (warn >= 0) gfx.ring(at, kWhirlSize.x / 2 + 30 * warn, 3, kWarnRed.faded(0.4f + 0.6f * warn));
     });
 }
 
-constexpr float kTyphonHp = 1400;
 constexpr int kTyphonXp = 200;
 constexpr Vec2 kTyphonSize{110, 60};
 constexpr Vec2 kTyphonMouth{0, -45};
@@ -704,8 +831,6 @@ constexpr float kTyphonStumpHeight = 32;
 constexpr float kTyphonSpitHold = 0.2f;
 constexpr float kTyphonHeadShiftTime = 0.45f;
 constexpr float kTyphonMinGrowth = 0.05f;
-constexpr float kTyphonSpeed = 35;
-constexpr float kTyphonStopDistance = 40;
 constexpr int kTyphonStartHeads = 3;
 constexpr int kTyphonMaxHeads = 7;
 constexpr float kTyphonInterval = 2.2f;
@@ -722,18 +847,28 @@ constexpr float kVenomScatterMin = 45;
 constexpr float kVenomScatterMax = 95;
 constexpr float kTyphonWoundTime = 3.5f;
 constexpr int kTyphonSearHits = 3;
-constexpr float kTyphonSearBonus = 60;
+constexpr float kTyphonSearBonus = 0.02f;
 constexpr int kTyphonRegrow = 2;
-constexpr int kTyphonGadflies = 2;
-constexpr std::array<float, 3> kTyphonSeverAt{0.75f, 0.5f, 0.25f};
+constexpr int kTyphonWisps = 2;
+constexpr std::array<float, 4> kTyphonSeverAt{0.8f, 0.6f, 0.4f, 0.2f};
+constexpr float kBreathBaseChance = 0.1f;
+constexpr float kBreathChancePerHead = 0.06f;
+constexpr float kBreathWarn = 0.8f;
+constexpr float kBreathTime = 1.6f;
+constexpr float kBreathHalfWidth = deg(25);
+constexpr float kBreathSweep = deg(120);
+constexpr float kBreathReach = 260;
+constexpr int kBreathEmbers = 2;
+constexpr Color kBreathCore{255, 220, 120, 220};
+constexpr Color kBreathEdge{255, 90, 30, 60};
 constexpr Color kVenomPurple{190, 90, 220, 255};
 
-// Typhon, the many-headed monster under Etna: spits fans and venom pools; severed heads must be seared
-// or they double.
+// Typhon, the many-headed monster pinned under Etna: never moves, spits fans and venom pools and sweeps a cone
+// of fire across the room; severed heads must be seared or they double.
 class Typhon final : public Enemy {
 public:
     Typhon(World& world, Vec2 at) : Enemy(areaDef(world.area()).bossName, at) {
-        setupBoss(*this, world, kTyphonHp, kTyphonXp, kTyphonSize, true);
+        setupBoss(*this, world, kTyphonXp, kTyphonSize, true);
     }
 
     void update(World& world, float dt) override;
@@ -741,7 +876,7 @@ public:
     bool hurt(World& world, float amount, Vec2 knockback, Hit hit) override;
 
 private:
-    enum class State { Intro, Idle, Warn };
+    enum class State { Intro, Idle, Warn, BreathWarn, Breath };
 
     void enter(State s, float time) {
         state_ = s;
@@ -750,7 +885,10 @@ private:
     float interval() const { return heads_ >= kTyphonFastHeads ? kTyphonFastInterval : kTyphonInterval; }
     int attackingHeads() const { return heads_ - (wound_ > 0 ? 1 : 0); }
     bool venomNext() const { return attacks_ % kTyphonVenomEvery == kTyphonVenomEvery - 1; }
-    void creep(World& world, float dt);
+    void chooseAttack(World& world);
+    void breathe(World& world);
+    // Direction of the breath cone now.
+    float breathAngle() const;
     void spit(World& world);
     void venom(World& world);
     void queueSevers();
@@ -763,6 +901,7 @@ private:
         heads_ = n;
         headShift_ = 0;
     }
+    void drawBreath(World& world) const;
     // Base and lean of neck `i` when `count` heads are fanned along the hump.
     std::pair<Vec2, float> neck(int count, int i) const;
 
@@ -777,13 +916,15 @@ private:
     int searHits_ = 0;
     int pendingSevers_ = 0;
     size_t nextSever_ = 0;
+    float breathStart_ = 0;
+    float breathTurn_ = 1;
+    bool breathed_ = false;
 };
 
 // Creeps, handles wounds and runs the attack cycle.
 void Typhon::update(World& world, float dt) {
     headShift_ = std::min(1.f, headShift_ + dt / kTyphonHeadShiftTime);
     if (!tick(world, dt)) return;
-    creep(world, dt);
     if (wound_ > 0) {
         wound_ -= dt;
         if (wound_ <= 0) regrow(world);
@@ -797,10 +938,7 @@ void Typhon::update(World& world, float dt) {
         if (age >= kFirstAttackDelay) enter(State::Idle, 0);
         break;
     case State::Idle:
-        if (timer_ <= 0 && attackingHeads() > 0) {
-            world.audio().play(Sfx::Warn);
-            enter(State::Warn, kTyphonWarn);
-        }
+        if (timer_ <= 0 && attackingHeads() > 0) chooseAttack(world);
         break;
     case State::Warn:
         if (timer_ <= 0) {
@@ -811,14 +949,60 @@ void Typhon::update(World& world, float dt) {
             enter(State::Idle, interval());
         }
         break;
+    case State::BreathWarn:
+        if (timer_ <= 0) {
+            world.audio().play(Sfx::Fireball);
+            world.audio().play(Sfx::Roar, 0.5f);
+            enter(State::Breath, kBreathTime);
+        }
+        break;
+    case State::Breath:
+        breathe(world);
+        if (timer_ <= 0) {
+            sinceAttack_ = 0;
+            enter(State::Idle, interval());
+        }
+        break;
     }
 }
 
-// Moves slowly toward the hero.
-void Typhon::creep(World& world, float dt) {
-    Vec2 to = world.player().pos - pos;
-    if (length(to) < kTyphonStopDistance) return;
-    world.moveBody(pos, size, normalized(to) * (kTyphonSpeed * pace() * dt), flying);
+// Starts the next attack's warning: venom on its turn, otherwise a breath sweep, likelier with more heads,
+// or a fan of spit.
+void Typhon::chooseAttack(World& world) {
+    float breathChance = kBreathBaseChance + kBreathChancePerHead * static_cast<float>(attackingHeads());
+    bool breath = !venomNext() && !breathed_ && world.rng().chance(breathChance);
+    breathed_ = breath;
+    world.audio().play(Sfx::Warn);
+    if (!breath) {
+        enter(State::Warn, kTyphonWarn);
+        return;
+    }
+    breathTurn_ = world.rng().chance(0.5f) ? 1.f : -1.f;
+    breathStart_ = angleOf(aimAtHero(world, pos + kTyphonMouth)) - breathTurn_ * kBreathSweep / 2;
+    enter(State::BreathWarn, kBreathWarn);
+}
+
+float Typhon::breathAngle() const {
+    float t = state_ == State::Breath ? 1 - timer_ / kBreathTime : 0;
+    return breathStart_ + breathTurn_ * kBreathSweep * std::clamp(t, 0.f, 1.f);
+}
+
+// Burns a hero inside the cone and throws embers along it.
+void Typhon::breathe(World& world) {
+    Vec2 mouth = pos + kTyphonMouth;
+    float a = breathAngle();
+    for (int i = 0; i < kBreathEmbers; ++i) {
+        Vec2 at = mouth + fromAngle(a + world.rng().real(-kBreathHalfWidth, kBreathHalfWidth)) *
+                              world.rng().real(20, kBreathReach);
+        world.burst(at, kOrange, 1, 40);
+    }
+    Player& hero = world.player();
+    Vec2 rel = hero.center() - mouth;
+    float d = length(rel);
+    float slack = hero.body().w / 2 / std::max(d, 1.f);
+    if (d < kBreathReach && std::abs(std::remainder(angleOf(rel) - a, 2 * kPi)) < kBreathHalfWidth + slack) {
+        world.damagePlayer(bossDamage(world), mouth);
+    }
 }
 
 // Each attacking head spits one orb in a fan aimed at the hero.
@@ -875,7 +1059,7 @@ void Typhon::sever(World& world) {
 void Typhon::cauterise(World& world) {
     wound_ = 0;
     setHeads(std::max(1, heads_ - 1));
-    hp = std::max(0.f, hp - kTyphonSearBonus);
+    hp = std::max(0.f, hp - kTyphonSearBonus * maxHp);
     flash = 0.2f;
     if (hp <= 0) dead = true;
     world.audio().play(Sfx::EnemyDie);
@@ -884,11 +1068,11 @@ void Typhon::cauterise(World& world) {
     queueSevers();
 }
 
-// The unseared wound sprouts two heads and gadflies come to help.
+// The unseared wound sprouts two heads and wisps come to help.
 void Typhon::regrow(World& world) {
     wound_ = 0;
     setHeads(std::min(kTyphonMaxHeads, heads_ - 1 + kTyphonRegrow));
-    summon(world, EnemyKind::Gadfly, kTyphonGadflies, kVenomGreen);
+    summon(world, EnemyKind::Wisp, kTyphonWisps, kVenomGreen);
     announcePhase(world, "Two heads grow back", "The wound was left unseared");
 }
 
@@ -918,7 +1102,7 @@ void Typhon::draw(World& world) const {
     bool grew = heads_ > fromHeads_;
     int firstNew = grew ? fromHeads_ - 1 : heads_;
     bool justSpat = attacks_ > 0 && state_ == State::Idle && sinceAttack_ < kTyphonSpitHold;
-    bool spitting = state_ == State::Warn || justSpat;
+    bool spitting = state_ == State::Warn || state_ == State::BreathWarn || state_ == State::Breath || justSpat;
     int severed = wound_ > 0 ? heads_ - 1 : -1;
     BodyLook look{.shadow = false};
     Vec2 woundTip = pos + kTyphonMouth;
@@ -960,9 +1144,39 @@ void Typhon::draw(World& world) const {
     if (state_ == State::Warn) {
         drawWarning(world, 1 - timer_ / kTyphonWarn, venomNext() ? kVenomPurple : kVenomGreen);
     }
+    if (state_ == State::BreathWarn || state_ == State::Breath) drawBreath(world);
 }
 
-constexpr float kAresHp = 1600;
+// Draws the breath: while warning, the sweep's whole path faintly and the cone where it starts; then the fire.
+void Typhon::drawBreath(World& world) const {
+    Vec2 mouth = pos + kTyphonMouth;
+    float a = breathAngle();
+    float lo = std::min(breathStart_, breathStart_ + breathTurn_ * kBreathSweep) - kBreathHalfWidth;
+    float hi = std::max(breathStart_, breathStart_ + breathTurn_ * kBreathSweep) + kBreathHalfWidth;
+    if (state_ == State::BreathWarn) {
+        float p = 1 - timer_ / kBreathWarn;
+        float pulse = 0.5f + 0.5f * std::abs(std::sin(age * 12));
+        drawWarning(world, p, kOrange);
+        world.drawAfterLighting([&world, mouth, a, lo, hi, p, pulse] {
+            Gfx& g = world.gfx();
+            g.arc(mouth, 0, kBreathReach, lo, hi, kWarnRed.faded(0.04f + 0.08f * p), kWarnRed.faded(0.02f));
+            g.arc(mouth, 0, kBreathReach, a - kBreathHalfWidth, a + kBreathHalfWidth, kWarnRed.faded(0.15f * pulse),
+                  kWarnRed.faded(0.35f * pulse));
+            for (float edge : {lo, hi, a - kBreathHalfWidth, a + kBreathHalfWidth}) {
+                g.line(mouth, mouth + fromAngle(edge) * kBreathReach, kWarnRed.faded(0.4f + 0.5f * p));
+            }
+        });
+        return;
+    }
+    world.addLight(mouth + fromAngle(a) * kBreathReach / 2, kBreathReach / 2, kOrange);
+    world.drawAfterLighting([&world, mouth, a] {
+        Gfx& g = world.gfx();
+        g.arc(mouth, 0, kBreathReach, a - kBreathHalfWidth, a + kBreathHalfWidth, kBreathCore, kBreathEdge);
+        g.arc(mouth, 0, kBreathReach * 0.7f, a - kBreathHalfWidth / 2, a + kBreathHalfWidth / 2, kBreathCore,
+              kOrange.faded(0.3f));
+    });
+}
+
 constexpr int kAresXp = 240;
 constexpr Vec2 kAresSize{48, 76};
 constexpr Vec2 kAresHand{0, -20};
@@ -1008,12 +1222,12 @@ constexpr Color kAresEnragedTint{255, 190, 180, 255};
 class Ares final : public Enemy {
 public:
     Ares(World& world, Vec2 at) : Enemy(areaDef(world.area()).bossName, at) {
-        setupBoss(*this, world, kAresHp, kAresXp, kAresSize, true);
+        setupBoss(*this, world, kAresXp, kAresSize, true);
     }
 
     void update(World& world, float dt) override;
     void draw(World& world) const override;
-    bool hurt(World& world, float amount, Vec2 knockback, Hit hit) override;
+    float damageScale(Hit hit) const override;
     void onDeath(World& world) override;
 
 private:
@@ -1083,7 +1297,7 @@ void Ares::update(World& world, float dt) {
     case State::ThrowWarn:
         if (timer_ <= 0) {
             Vec2 hand = pos + kAresHand;
-            fireFan(world, hand, aimAtHero(world, hand), phase_ >= 2 ? kAresSpearsFast : kAresSpears,
+            fireFan(world, hand, aimAtHero(world, hand), phase_ >= 3 ? kAresSpearsFast : kAresSpears,
                     kAresSpearSpread, kAresSpearSpeed, kAresSpearTint, kAresSpearRadius, ShotLook::Feather);
             world.audio().play(Sfx::Slash, 0.7f);
             enter(State::Throw, kAresThrowHold);
@@ -1162,7 +1376,7 @@ void Ares::thrust(World& world, float dt) {
         float along = dot(rel, lock_);
         float across = std::abs(rel.x * lock_.y - rel.y * lock_.x);
         if (along > 0 && along < kAresThrustReach && across < kAresThrustHalfWidth + hero.body().w / 2) {
-            world.damagePlayer(contactDamage, pos);
+            world.bossBlow(contactDamage, pos);
         }
     }
     if (timer_ <= 0) endAttack();
@@ -1182,10 +1396,8 @@ void Ares::rush(World& world, float dt) {
     }
 }
 
-// Takes extra damage while left open after a rush and is barely moved by hits.
-bool Ares::hurt(World& world, float amount, Vec2 knockback, Hit hit) {
-    return Enemy::hurt(world, state_ == State::Open ? amount * kAresOpenDamage : amount, knockback, hit);
-}
+// Takes extra damage while left open after a rush.
+float Ares::damageScale(Hit) const { return state_ == State::Open ? kAresOpenDamage : 1.f; }
 
 std::pair<SpriteId, int> Ares::pose(const Theme& theme) const {
     switch (state_) {
@@ -1234,7 +1446,6 @@ void Ares::draw(World& world) const {
 // Announces that the war god gives up the road.
 void Ares::onDeath(World& world) { world.banner("Ares yields the road"); }
 
-constexpr float kHeraHp = 2000;
 constexpr int kHeraXp = 300;
 constexpr Vec2 kHeraSize{56, 80};
 constexpr float kHeraThrustHold = 0.15f;
@@ -1282,7 +1493,7 @@ constexpr Color kNymphPuff{230, 150, 255, 255};
 class Hera final : public Enemy {
 public:
     Hera(World& world, Vec2 at) : Enemy(areaDef(world.area()).bossName, at) {
-        setupBoss(*this, world, kHeraHp, kHeraXp, kHeraSize, true);
+        setupBoss(*this, world, kHeraXp, kHeraSize, true);
     }
 
     void update(World& world, float dt) override;
@@ -1579,19 +1790,25 @@ void Hera::onDeath(World& world) { world.banner("Hera yields"); }
 
 }  // namespace
 
-// Places the area's boss, and the Whirlpool beside Ketos, around the arena centre.
+// Places the area's boss, and the two whirlpools beside Ketos, the farther from the hero turning first.
 void spawnBoss(World& world) {
     Vec2 centre = world.room().bounds.center();
     switch (world.area()) {
     case Area::Sea:
+    {
+        const Rect& walk = world.room().walk;
+        Vec2 west{walk.left() + kWhirlEndInset, centre.y}, east{walk.right() - kWhirlEndInset, centre.y};
+        bool westFirst = distance(west, world.player().pos) > distance(east, world.player().pos);
         world.spawnEnemy(std::make_unique<Ketos>(world, centre + Vec2{0, -100}));
-        world.spawnEnemy(std::make_unique<Whirlpool>(centre + Vec2{0, 60}));
+        world.spawnEnemy(std::make_unique<Whirlpool>(west, westFirst));
+        world.spawnEnemy(std::make_unique<Whirlpool>(east, !westFirst));
         break;
+    }
     case Area::Lemnos:
         world.spawnEnemy(std::make_unique<Talos>(world, centre + Vec2{0, -60}));
         break;
     case Area::Etna:
-        world.spawnEnemy(std::make_unique<Typhon>(world, centre + Vec2{0, -60}));
+        world.spawnEnemy(std::make_unique<Typhon>(world, centre));
         break;
     case Area::Road:
         world.spawnEnemy(std::make_unique<Ares>(world, centre + Vec2{0, -60}));

@@ -7,6 +7,7 @@
 
 #include "game/hud.h"
 #include "game/player.h"
+#include "game/smith.h"
 
 namespace hh {
 
@@ -40,9 +41,32 @@ constexpr float kStormDuration = 0.25f;
 constexpr float kShotWallMargin = 4;
 constexpr float kShotKnockback = 60;
 constexpr float kEnemyHitGain = 0.35f;
+constexpr float kArmourGain = 0.25f;
+constexpr int kArmourSparks = 4;
+constexpr float kArmourSparkSpeed = 60;
+constexpr Color kArmourGrey{205, 205, 215, 255};
+constexpr float kDamageTextSize = 8;
+constexpr float kArmouredTextSize = 7;
+
+constexpr float kBrineRadius = 44;
+constexpr float kBrineKnockback = 80;
+constexpr int kShockBurst = 16;
+constexpr float kShockBurstSpeed = 100;
+constexpr float kShockGain = 0.6f;
+constexpr int kShatterBurst = 26;
+constexpr float kShatterBurstSpeed = 130;
+constexpr float kShatterShake = 4;
+constexpr float kAnvilRadius = 60;
+constexpr float kAnvilDamageScale = 1.5f;
+constexpr float kAnvilKnockback = 260;
+constexpr float kReflectLife = 1.4f;
+constexpr float kReflectMinSpeed = 200;
+constexpr float kBossContactKnockback = 320;
+constexpr float kMarkTextRise = 10;
 
 constexpr float kPickupAttractDelay = 0.4f;
 constexpr float kPickupAttractRange = 48;
+constexpr float kLodestoneRange = 1000;
 constexpr float kPickupAttractSpeed = 190;
 constexpr float kPickupCollectRange = 12;
 constexpr float kPickupDamping = 5;
@@ -68,11 +92,16 @@ constexpr float kSmallChestPotionChance = 0.35f;
 constexpr float kScatterSpeedMin = 40;
 constexpr float kScatterSpeedMax = 95;
 
-constexpr float kCoinChance = 0.35f;
+constexpr float kCoinChance = 0.25f;
+constexpr float kMidasCoinChance = 0.4f;
+constexpr int kClearCoins = 2;
+constexpr float kClearCoinSpeed = 30;
+constexpr Vec2 kCoinBox{12, 12};
+constexpr float kObolPriceScale = 0.75f;
 constexpr float kHeartChance = 0.06f;
 constexpr float kHeartChanceLow = 0.12f;
 constexpr float kLowHealth = 0.4f;
-constexpr int kBossCoins = 8;
+constexpr int kBossCoins = 10;
 constexpr int kBushHp = 3;
 constexpr float kBushCoinChance = 0.3f;
 
@@ -172,6 +201,8 @@ constexpr Color kFocusColor{255, 240, 200, 140};
 constexpr Color kLightningWarn{255, 240, 150, 255};
 constexpr Color kLightningCore{230, 240, 255, 255};
 constexpr Color kPoisonColor{90, 200, 70, 255};
+constexpr Color kShockColor{150, 225, 255, 255};
+constexpr Color kShatterColor{225, 240, 255, 255};
 
 // Scrambles an integer; the basis of every draw-time hash.
 std::uint32_t hash32(std::uint32_t n) {
@@ -266,6 +297,9 @@ Pickup makePickup(Pickup::Kind kind, Vec2 pos, Vec2 vel = {}) {
     p.vel = vel;
     return p;
 }
+
+// A shop price after Charon's Obol, rounded up.
+int obolPrice(int price) { return static_cast<int>(std::ceil(static_cast<float>(price) * kObolPriceScale)); }
 
 Pickup makeItem(ItemId item, Vec2 pos, int group, int price = 0, Vec2 vel = {}) {
     Pickup p = makePickup(Pickup::Kind::Item, pos, vel);
@@ -383,6 +417,7 @@ void World::populate(Room& r) {
     }
     if (r.kind == RoomKind::Shop) stockShop(r);
     if (r.kind == RoomKind::Boss) {
+        bossStart_ = time_;
         spawnBoss(*this);
         banner(areaDef(area_).bossName);
         audio().play(Sfx::Roar);
@@ -400,12 +435,15 @@ void World::stockShop(Room& r) {
         bool relic = i == std::size(kShopSlots) - 1;
         ItemId item = rollItem(rng(), player_.stats, relic, offered);
         offered.push_back(item);
-        r.pickups.push_back(makeItem(item, origin + kShopSlots[i], 0, itemDef(item).price + tier()));
+        r.pickups.push_back(makeItem(item, origin + kShopSlots[i], 0, shopPrice(itemDef(item).price + tier())));
     }
     Pickup heart = makePickup(Pickup::Kind::Heart, origin + kShopHeart);
-    heart.price = kHeartPrice;
+    heart.price = shopPrice(kHeartPrice);
     r.pickups.push_back(heart);
 }
+
+// A price at Hermes' stall, lowered by Charon's Obol.
+int World::shopPrice(int price) const { return player_.stats.has(ItemId::CharonObol) ? obolPrice(price) : price; }
 
 // Advances the floor by one tick.
 void World::update(const Input& raw, float dt) {
@@ -573,10 +611,36 @@ void World::updateEnemies(float dt) {
         e.update(*this, dt);
         if (!e.dead && !e.spawning() && e.touchHurts && e.contactDamage > 0 &&
             e.body().overlaps(player_.body())) {
-            damagePlayer(e.contactDamage, e.pos);
+            if (e.boss) bossBlow(e.contactDamage, e.pos);
+            else damagePlayer(e.contactDamage, e.pos);
         }
     }
     flushPendingEnemies();
+    separateFromBosses();
+}
+
+// Pushes the hero out of any solid boss body, unless dashing, trying the shortest way out first.
+void World::separateFromBosses() {
+    if (player_.dodging() || player_.dead()) return;
+    for (const auto& e : room().enemies) {
+        if (!e->boss || e->dead || e->spawning() || !e->touchHurts || e->flat) continue;
+        Rect b = e->body();
+        Rect p = player_.body();
+        if (!b.overlaps(p)) continue;
+        std::array<Vec2, 4> ways{Vec2{b.left() - p.right(), 0}, Vec2{b.right() - p.left(), 0},
+                                 Vec2{0, b.top() - p.bottom()}, Vec2{0, b.bottom() - p.top()}};
+        std::ranges::sort(ways, {}, [](Vec2 v) { return std::abs(v.x) + std::abs(v.y); });
+        Vec2 start = player_.pos;
+        for (Vec2 way : ways) {
+            player_.pos = start;
+            player_.slide(*this, way);
+            if (!b.overlaps(player_.body())) break;
+        }
+        if (b.overlaps(player_.body())) {
+            player_.pos = start;
+            player_.slide(*this, ways[0]);
+        }
+    }
 }
 
 void World::flushPendingEnemies() {
@@ -634,11 +698,10 @@ bool World::hitEnemies(Projectile& s) {
         if (e.dead || e.spawning() || &e == s.lastHit) continue;
         if (!circleOverlapsRect(s.pos, s.radius, e.body())) continue;
         Hit hit = hitFor(s.fire);
+        float scale = e.damageScale(hit);
         if (e.hurt(*this, s.damage, normalized(s.vel) * kShotKnockback, hit)) {
-            Vec2 at = e.pos - Vec2{rng().real(-kDamageJitter, kDamageJitter), e.size.y / 2};
-            floatText(at, std::to_string(std::max(1L, std::lround(s.damage))), kDamageColor);
-            audio().play(Sfx::EnemyHit, kEnemyHitGain);
-            if (hit == Hit::Drain) player_.addEssence(*this);
+            showHit(e, s.damage, scale, kDamageColor);
+            if (hit == Hit::Frost && e.heat > 0 && !e.dead) thermalShock(e);
             if (s.pierce > 0) {
                 s.pierce--;
                 s.lastHit = &e;
@@ -652,6 +715,29 @@ bool World::hitEnemies(Projectile& s) {
         return true;
     }
     return false;
+}
+
+// Spends a foe's heat in a thermal shock, with Brine Trough splashing the bonus onto foes nearby.
+void World::thermalShock(Enemy& target) {
+    float bonus = shockDamage(target.heat, player_.power());
+    Vec2 center = target.pos;
+    float scale = target.damageScale(Hit::Shock);
+    if (!target.hurt(*this, bonus, {}, Hit::Shock)) return;
+    Vec2 top = center - Vec2{0, target.size.y / 2 + kMarkTextRise};
+    floatText(top, "Shock!", kShockColor);
+    floatText(center - Vec2{rng().real(-kDamageJitter, kDamageJitter), target.size.y / 2},
+              std::to_string(std::max(1L, std::lround(bonus * scale))), kShockColor);
+    burst(center, kShockColor, kShockBurst, kShockBurstSpeed);
+    audio().play(Sfx::Freeze, kShockGain);
+    if (!player_.stats.has(ItemId::BrineTrough)) return;
+    for (auto& other : room().enemies) {
+        Enemy& o = *other;
+        if (&o == &target || o.dead || o.spawning() || distance(o.pos, center) > kBrineRadius) continue;
+        float splash = bonus * o.damageScale(Hit::Shock);
+        if (!o.hurt(*this, bonus, normalized(o.pos - center) * kBrineKnockback, Hit::Shock)) continue;
+        floatText(o.pos - Vec2{0, o.size.y / 2}, std::to_string(std::max(1L, std::lround(splash))), kShockColor);
+        burst(o.pos, kShockColor, kShockBurst / 2, kShockBurstSpeed);
+    }
 }
 
 // Moves, attracts and collects pickups, and handles buying the focused one.
@@ -669,7 +755,8 @@ void World::updatePickups(const Input& input, float dt) {
         const PlayerStats& st = player_.stats;
         bool wanted = p.kind == Pickup::Kind::Coin || st.hp < st.maxHp;
         float d = distance(p.pos, player_.pos);
-        if (wanted && p.age >= kPickupAttractDelay && d < kPickupAttractRange) {
+        float range = st.has(ItemId::Lodestone) ? kLodestoneRange : kPickupAttractRange;
+        if (wanted && p.age >= kPickupAttractDelay && d < range) {
             p.vel = normalized(player_.pos - p.pos) * kPickupAttractSpeed;
         }
         if (wanted && d < kPickupCollectRange) {
@@ -716,6 +803,11 @@ void World::buyPickup(int index) {
     }
     if (p.kind == Pickup::Kind::Item) {
         player_.give(*this, p.item);
+        if (p.item == ItemId::CharonObol) {
+            for (Pickup& other : pickups) {
+                if (!other.dead && other.price > 0) other.price = obolPrice(other.price);
+            }
+        }
     } else if (p.kind == Pickup::Kind::Heart) {
         player_.heal(*this, kHeartHeal);
     } else {
@@ -850,9 +942,15 @@ void World::reapEnemies() {
         for (auto& e : fallen) {
             if (e->boss) {
                 killAllEnemies();
-                SDL_Log("%.*s defeated %.1f s into the floor, level %d", static_cast<int>(e->name.size()),
-                        e->name.data(), time_, player_.stats.level);
+                const PlayerStats& st = player_.stats;
+                int owned = 0;
+                for (int n : st.items) owned += n;
+                SDL_Log("%.*s defeated %.1f s into the floor after a %.1f s fight, level %d, damage %.1f, rate %.2f, "
+                        "%d/%d hp, %d items",
+                        static_cast<int>(e->name.size()), e->name.data(), time_, time_ - bossStart_, st.level,
+                        st.damage, st.fireRate, st.hp, st.maxHp, owned);
             }
+            if (!e->boss && e->tempered > 0) player_.addEssence(*this);
             e->onDeath(*this);
             player_.addXp(*this, e->xp);
             player_.stats.kills++;
@@ -868,10 +966,10 @@ void World::reapEnemies() {
 // Drops coins and hearts where an enemy died.
 void World::dropLoot(const Enemy& enemy) {
     const PlayerStats& st = player_.stats;
-    int coinScale = st.has(ItemId::MidasTouch) ? 2 : 1;
+    float chance = st.has(ItemId::MidasTouch) ? kMidasCoinChance : kCoinChance;
     auto scatter = [&] { return rng().direction() * rng().real(kScatterSpeedMin, kScatterSpeedMax); };
-    int coins = enemy.boss ? kBossCoins : rng().chance(kCoinChance) ? 1 : 0;
-    for (int i = 0; i < coins * coinScale; ++i) {
+    int coins = enemy.boss ? kBossCoins : rng().chance(chance) ? 1 : 0;
+    for (int i = 0; i < coins; ++i) {
         spawnPickup(makePickup(Pickup::Kind::Coin, enemy.pos, scatter()));
     }
     bool low = st.hp <= st.maxHp * kLowHealth;
@@ -889,6 +987,17 @@ void World::onRoomCleared() {
     std::erase_if(shots_, [](const Projectile& shot) { return !shot.fromPlayer; });
     std::erase_if(newShots_, [](const Projectile& shot) { return !shot.fromPlayer; });
     r.zones.clear();
+    if (r.kind == RoomKind::Combat) {
+        Vec2 at = r.walk.center();
+        Rect box = Rect::centered(at, kCoinBox);
+        bool onHazard = std::ranges::any_of(r.props, [&](const Prop& prop) {
+            return prop.alive && isFloorProp(prop.type()) && propOverlaps(prop, box);
+        });
+        if (blocked(box, false) || onHazard) at = randomOpenPoint(kCoinBox, false);
+        for (int i = 0; i < kClearCoins; ++i) {
+            spawnPickup(makePickup(Pickup::Kind::Coin, at, rng().direction() * kClearCoinSpeed));
+        }
+    }
     if (r.kind != RoomKind::Boss) {
         if (r.portal) r.portalOpen = true;
         return;
@@ -1048,28 +1157,87 @@ bool World::damagePlayer(int amount, Vec2 from) {
     return hit;
 }
 
+bool World::bossBlow(int amount, Vec2 from) {
+    if (!damagePlayer(amount, from)) return false;
+    Vec2 away = normalized(player_.pos - from);
+    player_.shove((away == Vec2{} ? Vec2{0, 1} : away) * kBossContactKnockback);
+    return true;
+}
+
+// Floats the damage a hit dealt over a foe; armoured hits show smaller, grey, with sparks and a duller sound.
+void World::showHit(Enemy& e, float dealt, float scale, Color color) {
+    bool armoured = scale < 1;
+    Vec2 at = e.pos - Vec2{rng().real(-kDamageJitter, kDamageJitter), e.size.y / 2};
+    floatText(at, std::to_string(std::max(1L, std::lround(dealt * scale))), armoured ? kArmourGrey : color,
+              armoured ? kArmouredTextSize : kDamageTextSize);
+    if (armoured) {
+        burst(at, kSparkGrey, kArmourSparks, kArmourSparkSpeed);
+        audio().play(Sfx::Block, kArmourGain);
+    } else {
+        audio().play(Sfx::EnemyHit, kEnemyHitGain);
+    }
+}
+
 int World::meleeSweep(Vec2 origin, Vec2 dir, float reach, float halfAngle, float damage, float knockback) {
     Vec2 facing = normalized(dir);
     int hits = 0;
     bool any = false;
+    const PlayerStats& st = player_.stats;
+    std::vector<const Enemy*> shattered;
     auto& enemies = room().enemies;
     for (size_t i = 0; i < enemies.size(); ++i) {
         Enemy& e = *enemies[i];
         if (e.dead || e.spawning() || !rectInWedge(origin, facing, reach, halfAngle, e.body())) continue;
-        if (!e.hurt(*this, damage, facing * knockback, Hit::Hammer)) continue;
+        bool brittle = e.brittle > 0;
+        float dealt = hammerDamage(damage, brittle);
+        Hit hit = brittle ? Hit::Shatter : Hit::Hammer;
+        float scale = e.damageScale(hit);
+        if (!e.hurt(*this, dealt, facing * knockback, hit)) continue;
         hits++;
-        Vec2 at = e.pos - Vec2{rng().real(-kDamageJitter, kDamageJitter), e.size.y / 2};
-        floatText(at, std::to_string(std::max(1L, std::lround(damage))), kDamageColor);
-        audio().play(Sfx::EnemyHit, kEnemyHitGain);
+        showHit(e, dealt, scale, brittle ? kShatterColor : kDamageColor);
+        if (!brittle) continue;
+        floatText(e.pos - Vec2{0, e.size.y / 2 + kMarkTextRise}, "Shattered!", kShatterColor);
+        burst(e.pos, kShatterColor, kShatterBurst, kShatterBurstSpeed);
+        shake(kShatterShake);
+        audio().play(Sfx::Block);
+        shattered.push_back(&e);
     }
     any = hits > 0;
 
+    if (st.has(ItemId::AdamantAnvil)) {
+        for (const Enemy* source : shattered) {
+            Vec2 center = source->pos;
+            burst(center, kSparkGrey, kShatterBurst, kAnvilRadius * 3);
+            for (auto& other : enemies) {
+                Enemy& o = *other;
+                if (&o == source || o.dead || o.spawning() || distance(o.pos, center) > kAnvilRadius) continue;
+                float wave = player_.power() * kAnvilDamageScale;
+                float scale = o.damageScale(Hit::Hammer);
+                if (!o.hurt(*this, wave, normalized(o.pos - center) * kAnvilKnockback, Hit::Hammer)) continue;
+                showHit(o, wave, scale, kDamageColor);
+            }
+        }
+    }
+
+    bool reflect = st.has(ItemId::PolishedBronze);
     auto cut = [&](std::vector<Projectile>& shots) {
         for (Projectile& s : shots) {
             if (s.dead || s.fromPlayer || !inWedge(origin, facing, reach + s.radius, halfAngle, s.pos)) continue;
-            s.dead = true;
             burst(s.pos, kSparkGrey, 5, 60);
             any = true;
+            if (!reflect) {
+                s.dead = true;
+                continue;
+            }
+            s.fromPlayer = true;
+            s.fire = FireType::Forge;
+            s.tint = fireColor(FireType::Forge);
+            s.vel = -normalized(s.vel) * std::max(length(s.vel), kReflectMinSpeed);
+            s.damage = player_.power();
+            s.age = 0;
+            s.life = kReflectLife;
+            s.lastHit = nullptr;
+            s.pierce = 0;
         }
     };
     cut(shots_);

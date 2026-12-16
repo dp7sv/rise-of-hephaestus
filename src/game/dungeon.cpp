@@ -207,7 +207,7 @@ int FloorPlan::roomAt(Cell c) const {
 }
 
 FloorSpec floorSpecFor(int area, int floor) {
-    if (floor == 0) return {kFirstFloorBaseCombat + area, 1, true, false};
+    if (floor == 0) return {kFirstFloorBaseCombat + area, 1, area != 0, false};
     return {kSecondFloorBaseCombat + area, 1, true, true};
 }
 

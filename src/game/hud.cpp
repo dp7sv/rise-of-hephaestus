@@ -7,6 +7,7 @@
 
 #include "game/assets.h"
 #include "game/player.h"
+#include "game/smith.h"
 #include "game/world.h"
 
 namespace hh {
@@ -60,6 +61,11 @@ constexpr float kBossBarW = 300;
 constexpr float kBossBarY = 364;
 constexpr float kBossNameY = 351;
 constexpr float kBossTrailRate = 2.5f;
+constexpr Vec2 kBossPip{4, 4};
+constexpr float kBossPipGap = 2;
+constexpr Color kBossHeat{255, 130, 40, 255};
+constexpr Color kBossCold{80, 50, 35, 255};
+constexpr Color kBossBrittle{205, 230, 255, 255};
 
 constexpr float kSpeechW = 304;
 constexpr float kSpeechPad = 9;
@@ -103,6 +109,13 @@ constexpr float kItemsTop = 104;
 constexpr float kItemRowH = 20;
 constexpr int kItemRowsPerColumn = 11;
 constexpr float kItemColW = 220;
+constexpr float kCompactRowH = 17;
+constexpr int kCompactRowsPerColumn = 13;
+constexpr int kCompactColumns = 3;
+constexpr float kCompactColW = 150;
+constexpr float kCompactCountRight = 144;
+constexpr float kCompactTextDrop = 4;
+constexpr float kSpentAlpha = 0.35f;
 constexpr float kItemTextX = 20;
 constexpr float kItemCountRight = 212;
 
@@ -114,6 +127,8 @@ constexpr std::array<std::array<const char*, 4>, 2> kHints{{
     {"WASD: move", "Arrows: flames", "Space: hammer", "Shift: dash"},
     {"1 2 3 / Q: flame", "E: take", "M: map", "Tab: stats"},
 }};
+constexpr const char* kCycleHint = "Forge heats, Quench shocks, the hammer shatters";
+constexpr float kCycleHintGap = 6;
 
 // A room kind's map marker: a 3x3 pixel pattern, read row by row from the top-left bit.
 struct KindMarker {
@@ -324,8 +339,9 @@ void Hud::drawMinimap(World& world, Rect area, float cellW, float cellH, bool le
     const std::vector<Room>& rooms = world.rooms();
     float gap = std::max(1.f, std::floor(cellW * 0.08f));
     float markerScale = legend ? kBigMarkerScale : 1;
+    bool thread = world.player().stats.has(ItemId::AriadneThread);
     auto shown = [&](int i) {
-        return i >= 0 && i < static_cast<int>(rooms.size()) && (rooms[i].visited || rooms[i].seen);
+        return i >= 0 && i < static_cast<int>(rooms.size()) && (thread || rooms[i].visited || rooms[i].seen);
     };
     auto roomRect = [&](const Room& r) {
         return Rect{area.x + r.cell.x * cellW + gap, area.y + r.cell.y * cellH + gap, r.span * cellW - 2 * gap,
@@ -363,6 +379,9 @@ void Hud::drawMinimap(World& world, Rect area, float cellW, float cellH, bool le
         if (!r.visited) {
             gfx_.fillRect(rr, color(ThemeColor::MapUnseen));
             gfx_.strokeRect(rr, linkColor);
+            const KindMarker* m = markerFor(r.kind);
+            bool guided = r.kind == RoomKind::Shop || r.kind == RoomKind::Treasure || r.kind == RoomKind::Boss;
+            if (thread && m && guided) drawMarker(gfx_, m->pattern, rr.center(), markerScale, color(m->color));
             continue;
         }
         gfx_.fillRect(rr, color(current ? ThemeColor::MapCurrent : ThemeColor::MapRoom));
@@ -420,6 +439,15 @@ void Hud::drawBossBar(World& world) {
     drawPanel({bar.x - kPad - 2, kBossNameY - kPad - 1, bar.w + 2 * kPad + 4, bar.bottom() - kBossNameY + 2 * kPad + 2});
     text_.draw(boss->name, {kScreenW / 2, kBossNameY}, uiText(color(ThemeColor::Text), Align::Center));
     drawBar(bar, fill, color(ThemeColor::Boss), bossTrail_, color(ThemeColor::BossTrail));
+
+    float pipY = kBossNameY + 2;
+    for (int i = 0; i < kHeatMax; ++i) {
+        Rect pip{bar.right() - (kHeatMax - i) * (kBossPip.x + kBossPipGap), pipY, kBossPip.x, kBossPip.y};
+        gfx_.fillRect(pip, i < boss->heat ? kBossHeat : kBossCold);
+    }
+    if (boss->brittle > 0 && std::fmod(time_, kBlinkPeriod) < kBlinkOn * 1.5f) {
+        text_.draw("Brittle", {bar.x, kBossNameY}, uiSmall(kBossBrittle));
+    }
 }
 
 // The current line of speech, revealed a character at a time.
@@ -536,6 +564,9 @@ void Hud::drawControlHints(World& world) {
             text_.draw(kHints[col][row], origin + Vec2{kHintColumns[col], kHintTop + row * kHintRow}, s);
         }
     }
+    float centre = (kHintColumns[0] + kHintColumns[1]) / 2;
+    float below = kHintTop + kHints[0].size() * kHintRow + kCycleHintGap;
+    text_.draw(kCycleHint, origin + Vec2{centre, below}, s);
 }
 
 // A large panel with the hero's attributes and every item owned, in two columns.
@@ -566,21 +597,34 @@ void Hud::drawStatsPanel(World& world) {
     }
 
     text_.draw("Items", {left, kItemsHeadY}, uiText(color(ThemeColor::Accent)));
+    TextStyle count = uiText(color(ThemeColor::Text), Align::Right);
     text_.draw("Tab: close", {kScreenW / 2, kStatsPanel.bottom() - 2 * kPad - 4},
                uiSmall(color(ThemeColor::TextDim), Align::Center));
+    int owned = static_cast<int>(std::ranges::count_if(s.items, [](int n) { return n > 0; }));
+    bool compact = owned > kItemRowsPerColumn * 2;
+    int perColumn = compact ? kCompactRowsPerColumn : kItemRowsPerColumn;
+    float rowH = compact ? kCompactRowH : kItemRowH;
+    float colW = compact ? kCompactColW : kItemColW;
+    float countRight = compact ? kCompactCountRight : kItemCountRight;
     int shown = 0;
-    TextStyle effect = uiSmall(color(ThemeColor::TextDim));
-    TextStyle count = uiText(color(ThemeColor::Text), Align::Right);
-    for (size_t i = 0; i < kItemCount; ++i) {
+    for (size_t i = 0; i < kItemCount && shown < perColumn * (compact ? kCompactColumns : 2); ++i) {
         int n = s.items[i];
         if (n <= 0) continue;
-        const ItemDef& def = itemDef(static_cast<ItemId>(i));
-        float x = left + static_cast<float>(shown / kItemRowsPerColumn) * kItemColW;
-        float y = kItemsTop + static_cast<float>(shown % kItemRowsPerColumn) * kItemRowH;
-        drawIcon(SpriteId::Items, static_cast<int>(i), {x, y});
-        text_.draw(def.name, {x + kItemTextX, y}, uiText(itemClassColor(def.cls)));
-        text_.draw(def.effect, {x + kItemTextX, y + kLineH}, effect);
-        if (n > 1) text_.draw(std::format("x{}", n), {x + kItemCountRight, y}, count);
+        auto id = static_cast<ItemId>(i);
+        const ItemDef& def = itemDef(id);
+        float alpha = id == ItemId::StolenFire && s.fireSpent ? kSpentAlpha : 1.f;
+        float x = left + static_cast<float>(shown / perColumn) * colW;
+        float y = kItemsTop + static_cast<float>(shown % perColumn) * rowH;
+        drawIcon(SpriteId::Items, static_cast<int>(i), {x, y}, alpha);
+        Color nameColor = itemClassColor(def.cls).faded(alpha);
+        if (compact) {
+            text_.draw(def.name, {x + kItemTextX, y + kCompactTextDrop}, uiSmall(nameColor));
+            if (n > 1) text_.draw(std::format("x{}", n), {x + countRight, y + kCompactTextDrop}, count);
+        } else {
+            text_.draw(def.name, {x + kItemTextX, y}, uiText(nameColor));
+            text_.draw(def.effect, {x + kItemTextX, y + kLineH}, uiSmall(color(ThemeColor::TextDim).faded(alpha)));
+            if (n > 1) text_.draw(std::format("x{}", n), {x + countRight, y}, count);
+        }
         ++shown;
     }
     if (shown == 0) text_.draw("None yet", {left, kItemsTop}, uiSmall(color(ThemeColor::TextDim)));

@@ -41,11 +41,18 @@ constexpr float kMeleeKnockback = 220;
 constexpr float kMaulReach = 44;
 constexpr float kMaulHalfAngle = 80 * kPi / 180;
 constexpr float kMaulDamageScale = 1.6f;
+constexpr float kWhetstoneBonus = 0.2f;
+constexpr float kHarmoniaScale = 1.4f;
+constexpr int kHarmoniaExtraDamage = 1;
 constexpr float kSlashTime = 0.16f;
 
 constexpr float kHurtSafety = 1.1f;
 constexpr float kHurtSafetyStyx = 1.7f;
 constexpr float kBlockSafety = 0.6f;
+constexpr float kRekindleSafety = 2;
+constexpr int kRekindleBurst = 50;
+constexpr float kRekindleBurstSpeed = 150;
+constexpr float kRekindleShake = 5;
 constexpr float kHurtKnockback = 160;
 constexpr float kKnockbackDamping = 10;
 constexpr float kPoseTime = 0.8f;
@@ -67,6 +74,8 @@ constexpr Color kHurtColor{220, 40, 40, 255};
 constexpr Color kHealColor{110, 230, 110, 255};
 constexpr Color kGoldColor{255, 210, 80, 255};
 constexpr Color kBlockColor{200, 210, 230, 255};
+constexpr Color kRekindleColor{255, 170, 60, 255};
+constexpr const char* kRekindleLine = "Not yet. Prometheus stole this fire from my forge; tonight it pays me back.";
 constexpr Color kShieldRingColor{200, 210, 230, 60};
 
 // Down, side and up variants of one hero action, in that order.
@@ -194,7 +203,7 @@ void Player::updateFire(World& world, const Input& input, float dt) {
 
     Vec2 dir = normalized(input.aim);
     bool forge = stats.has(ItemId::GreatBellows);
-    float damage = stats.damage;
+    float damage = power();
     if (fire == FireType::Quench) damage *= kQuenchDamageScale;
     if (fire == FireType::Temper) damage *= kTemperDamageScale;
 
@@ -236,7 +245,8 @@ void Player::updateMelee(World& world, const Input& input, float) {
     meleeCooldown_ = kMeleeCooldown;
     slashDir_ = facing;
     slashTimer_ = kSlashTime;
-    float damage = stats.damage * kMeleeDamageScale * (maul ? kMaulDamageScale : 1);
+    float whetstone = 1 + kWhetstoneBonus * static_cast<float>(stats.count(ItemId::Whetstone));
+    float damage = power() * kMeleeDamageScale * (maul ? kMaulDamageScale : 1) * whetstone;
     world.meleeSweep(center(), slashDir_, maul ? kMaulReach : kMeleeReach,
                      maul ? kMaulHalfAngle : kMeleeHalfAngle, damage, kMeleeKnockback);
     world.audio().play(Sfx::Slash);
@@ -256,9 +266,22 @@ bool Player::hurt(World& world, int amount, Vec2 from) {
         return false;
     }
 
+    if (stats.has(ItemId::HarmoniaNecklace)) amount += kHarmoniaExtraDamage;
+    knockback_ = normalized(pos - from) * kHurtKnockback;
+    if (stats.hp - amount <= 0 && stats.has(ItemId::StolenFire) && !stats.fireSpent) {
+        stats.fireSpent = true;
+        stats.hp = std::max(1, (stats.maxHp + 1) / 2);
+        invulnTimer_ = kRekindleSafety;
+        world.audio().play(Sfx::LevelUp);
+        world.burst(center(), kRekindleColor, kRekindleBurst, kRekindleBurstSpeed);
+        world.shake(kRekindleShake);
+        world.floatText(text, "Rekindled", kRekindleColor);
+        world.say(kRekindleLine);
+        return true;
+    }
+
     stats.hp = std::max(stats.hp - amount, 0);
     invulnTimer_ = stats.has(ItemId::StyxWater) ? kHurtSafetyStyx : kHurtSafety;
-    knockback_ = normalized(pos - from) * kHurtKnockback;
     world.audio().play(Sfx::Hurt);
     world.burst(center(), kHurtColor, 12);
 
@@ -274,6 +297,16 @@ bool Player::hurt(World& world, int amount, Vec2 from) {
     }
     return true;
 }
+
+// Moves the feet by a distance through the world's collision.
+void Player::slide(World& world, Vec2 delta) {
+    Vec2 foot = {pos.x, pos.y - kFootOffset};
+    world.moveBody(foot, kFootSize, delta, false);
+    pos = {foot.x, foot.y + kFootOffset};
+}
+
+// Base damage of flames and hammer after the Necklace of Harmonia.
+float Player::power() const { return stats.damage * (stats.has(ItemId::HarmoniaNecklace) ? kHarmoniaScale : 1.f); }
 
 // Restores health up to the maximum and shows the amount gained.
 void Player::heal(World& world, int amount) {
@@ -315,7 +348,7 @@ void Player::addCoins(World& world, int amount) {
     world.audio().play(Sfx::Coin);
 }
 
-// Counts a draining hit and heals once enough essence has gathered.
+// Counts a Temper kill and heals once enough essence has gathered.
 void Player::addEssence(World& world) {
     if (dead()) return;
     stats.essence += stats.has(ItemId::Ichor) ? 2 : 1;

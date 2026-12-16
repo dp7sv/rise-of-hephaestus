@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string_view>
+#include <vector>
 
 #include "core/gfx.h"
 #include "game/defs.h"
@@ -34,16 +35,21 @@ public:
 
     virtual void update(World& world, float dt) = 0;
     virtual void draw(World& world) const = 0;
-    // Applies a hit. Returns false when it had no effect.
+    // Applies a hit. Forge adds heat, Quench slows, Temper marks, Shock spends the heat and may leave the foe
+    // brittle, Shatter ends brittleness. Returns false when it had no effect.
     virtual bool hurt(World& world, float amount, Vec2 knockback, Hit hit);
     // Called once when the enemy is removed after dying.
     virtual void onDeath(World&) {}
+    // Multiplier applied to a hit's damage: below 1 for armour, above 1 for an opening.
+    virtual float damageScale(Hit) const { return 1; }
 
     Rect body() const { return Rect::centered(pos, size); }
     // Enemies fade in for a moment and neither act nor hurt while they do.
     bool spawning() const { return age < kSpawnTime; }
-    // Movement multiplier from frost: 0 frozen, 0.5 slowed, 1 normal.
-    float pace() const { return frozen > 0 ? 0.f : slow > 0 ? 0.5f : 1.f; }
+    // Movement multiplier from frost and the Golden Net: 0 frozen or held, 0.5 slowed, 1 normal.
+    float pace() const { return frozen > 0 || held > 0 ? 0.f : slow > 0 ? 0.5f : 1.f; }
+    // Draws the heat pips and brittle mark centred above a point, after lighting.
+    void drawSmithMarks(World& world, Vec2 at) const;
 
     std::string_view name;
     Vec2 pos, vel, knock;
@@ -55,6 +61,15 @@ public:
     float flash = 0;
     float slow = 0;
     float frozen = 0;
+    // Forge heat from 0 to kHeatMax, lost kHeatHold seconds after the last Forge hit.
+    int heat = 0;
+    float heatTimer = 0;
+    // Seconds left brittle after a thermal shock; a hammer blow shatters it.
+    float brittle = 0;
+    // Seconds left held in place by the Golden Net.
+    float held = 0;
+    // Seconds left of a Temper mark; a foe that dies marked feeds the hero essence.
+    float tempered = 0;
     bool dead = false;
     bool flying = true;
     bool boss = false;
@@ -81,8 +96,10 @@ protected:
     void drawWarning(World& world, float progress, Color color) const;
 
 private:
-    // Look's tint with the spawn fade and frost applied.
+    // Look's tint with the spawn fade, frost and brittleness applied.
     Color bodyTint(const BodyLook& look) const;
+    // Additive tints drawn over the body for heat, a brittle flicker and the hit flash.
+    std::vector<Color> overlays(float alpha) const;
 };
 
 // Creates a regular enemy scaled for the world's tier. A summoned one skips lying dormant.

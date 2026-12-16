@@ -182,6 +182,7 @@ public:
     Enemy* boss();
     // Set once the player steps into an open portal; the floor is over.
     bool portalEntered() const { return portalEntered_; }
+    const std::vector<Projectile>& shots() const { return shots_; }
     // Nearest item pickup within reach of the player, for the HUD prompt.
     const Pickup* focusedPickup() const;
 
@@ -203,6 +204,8 @@ public:
 
     // Hurts the player unless they are invulnerable. Returns true on a real hit.
     bool damagePlayer(int amount, Vec2 from);
+    // Hurts the player with a boss's blow from `from` and throws them back. Returns true on a real hit.
+    bool bossBlow(int amount, Vec2 from);
     // Hits every enemy inside a wedge and destroys enemy shots in it.
     // Returns the number of enemies hit.
     int meleeSweep(Vec2 origin, Vec2 dir, float reach, float halfAngle, float damage, float knockback);
@@ -270,6 +273,7 @@ private:
     void enterRoom(int index);
     void populate(Room& room);
     void stockShop(Room& room);
+    int shopPrice(int price) const;
     void startTransition(const Door& door);
     void updateTransition(float dt);
     bool updateDoors(const Input& input);
@@ -277,6 +281,9 @@ private:
     void flushPendingEnemies();
     void updateShots(float dt);
     bool hitEnemies(Projectile& shot);
+    void thermalShock(Enemy& target);
+    void showHit(Enemy& e, float dealt, float scale, Color color);
+    void separateFromBosses();
     void updatePickups(const Input& input, float dt);
     void buyPickup(int index);
     void updateChests();
@@ -339,6 +346,7 @@ private:
     float shake_ = 0;
     float hitStop_ = 0;
     float time_ = 0;
+    float bossStart_ = 0;
     Input held_;
     int nextGroup_ = 1;
     bool portalEntered_ = false;

@@ -37,7 +37,8 @@ struct FloorSpec {
     bool boss = false;
 };
 
-// Room counts for a floor of the run. The second floor of each area ends in a boss.
+// Room counts for a floor of the run. The second floor of each area ends in a boss; the very first floor has
+// no shop.
 FloorSpec floorSpecFor(int area, int floor);
 
 // Builds a connected floor on the 8x8 grid: one start room, combat rooms,

@@ -116,6 +116,8 @@ is a short flight on his winged chair. About 22 px wide and 34 px tall inside 48
 | `tripod.roll` 4, `tripod.plant` 2, `tripod.exposed` 1 | 24x24 rolling, 36x36 planted | A bronze tripod: cauldron on three wheeled legs with a glowing core. Roll: trundling along. Plant: legs splayed, bristling with bolts, core bright. Exposed: vents open, core dim and smoking |
 | `urchin.*` | as tripod | The same creature in the Sea Cave: a sea urchin. Plant: spines fully out. Exposed: spines drawn in, soft body showing |
 | `jelly.pulse` 4 | 20x26 | A glowing jellyfish; the bell contracts and opens |
+| `crab.walk` 4 | 26x16 | A low, armoured sea crab, side view facing right, wide shell and two big claws; walk: legs scuttling sideways |
+| `crab.snap` 2 | 26x16 | The crab attacking: claws raised high and open (warning), then claws snapped shut forward |
 | `bull.walk` 4, `bull.charge` 2, `bull.breath` 2 | 28x22 | A bronze bull with glowing seams, side view facing right. Walk: plodding and pawing. Charge: head down, galloping. Breath: braced, jaws open, fire in the throat |
 
 ### Bosses
@@ -146,11 +148,25 @@ is a short flight on his winged chair. About 22 px wide and 34 px tall inside 48
 ### Pickups, items and interface
 
 - `pickup.heart` 2 (pulse), `pickup.coin` 4 (a spinning obol), `pickup.base` 1 (stone slab an item sits on).
-- `items` 21 frames in `ItemId` order: Minor Health Potion, Major Health Potion, Draught of the
+- `items` 33 frames in `ItemId` order: Minor Health Potion, Major Health Potion, Draught of the
   Fates, Minor Constitution, Constitution, Major Constitution, Sandals of Hermes, Ember of Power,
   Blaze of Power, Kindling Trinket, Kindling Charm, Twin Flames, Piercing Embers, Aegis, Ichor,
   Wings of Icarus, Touch of Midas, Maul of Brontes, Breath of Boreas, Great Bellows, Water of
-  the Styx. Health potions red, constitution green, relics each distinct.
+  the Styx, then (frames 21 to 32) Smith's Tongs, Brine Trough, Golden Net, Polished Bronze,
+  Adamant Anvil, Lodestone, Thread of Ariadne, Stolen Fire, Necklace of Harmonia, Whetstone,
+  Ambrosia, Charon's Obol. Health potions red, constitution green, relics each distinct.
+  - Smith's Tongs: long iron tongs gripping a glowing bar.
+  - Brine Trough: a wooden trough of sea water giving off steam.
+  - Golden Net: a fine net of gold links, gathered in a bundle.
+  - Polished Bronze: a round mirror-bright bronze disc with a glint.
+  - Adamant Anvil: a small dark anvil with a pale, diamond-hard face.
+  - Lodestone: a dark rock with iron filings clinging to it.
+  - Thread of Ariadne: a ball of red thread with a loose end.
+  - Stolen Fire: a fennel stalk with an ember glowing at its tip.
+  - Necklace of Harmonia: a gold necklace with a dark, baleful gem.
+  - Whetstone: a grey sharpening stone with a bright scratch along it.
+  - Ambrosia: a golden honeyed cake or a small gold dish of it, glowing.
+  - Charon's Obol: a worn silver coin, darker than the pickup obol.
 - `ui.panel` 24x24 nine-slice with 8 px borders. `ui.bar` 24x10 frame with 8 px end caps and a
   see-through interior; the engine draws the fill underneath.
 - `ui.flames` 3 frames in `FireType` order (Forge, Quench, Temper). `ui.select` 20x20

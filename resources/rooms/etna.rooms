@@ -16,7 +16,7 @@ lava_small 376 256
 pit 214 151
 bull 400 150
 wisp 120 120
-gadfly 256 300
+wisp 256 300
 
 room pit_and_flame combat
 pit 40 40
@@ -40,7 +40,7 @@ lava_tiny 408 280
 lava_tiny 328 248
 automaton 220 300
 automaton 292 300
-gadfly 256 100
+automaton 256 100
 
 room twin_calderas combat
 lava_large 24 112
@@ -69,7 +69,7 @@ lava_medium 24 224
 lava_medium 360 224
 bull 140 192
 wisp 380 120
-gadfly 256 300
+wisp 256 300
 
 room slag_runs combat
 lava_small 32 24
@@ -94,7 +94,7 @@ lava_tiny 296 280
 rock 180 150
 rock 300 206
 wisp 256 192
-gadfly 140 192
+automaton 140 192
 bull 256 330
 
 room typhons_breath combat
@@ -123,8 +123,8 @@ lava_tiny 360 240
 lava_tiny 424 240
 automaton 100 192
 automaton 412 192
-gadfly 256 60
-gadfly 256 320
+wisp 256 60
+automaton 256 320
 
 room obsidian_hoard treasure
 lava_large 176 112

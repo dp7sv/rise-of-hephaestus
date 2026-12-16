@@ -6,8 +6,8 @@ monster Typhon, takes the road home with Dionysus while Ares tries to drag him b
 Olympus, where Hera sits trapped on the golden throne he sent her.
 
 Five areas (the Sea Cave, Lemnos, Etna, the Vineyard Road, Olympus), two floors each. Every floor is a
-freshly generated grid of rooms; the second floor of each area ends in a boss: Ketos and the Whirlpool,
-Talos, Typhon, Ares and Hera. Death ends the run.
+freshly generated grid of rooms; the second floor of each area ends in a boss: Ketos, Talos, Typhon,
+Ares and Hera. Death ends the run.
 
 ## Build
 
@@ -47,19 +47,32 @@ The title and pause menus hold **Style**, which switches the art style at once (
 start-up. `--theme ID` picks a style for one run without saving it; `--headless` runs neither read
 nor write the file.
 
-The three flames: **Forge** burns for full damage, **Quench** chills and slows, **Temper** drains
-essence that heals you.
+The three flames: **Forge** burns for full damage, **Quench** chills and slows, **Temper** marks a
+foe so that killing it soon after gathers essence that heals you.
+
+The smith's cycle: every Forge hit heats a foe (up to five pips, cooling 4 s after the last hit). A
+Quench hit on a heated foe is a thermal shock that spends the heat as bonus damage, and three or
+more heat leaves the foe brittle for 4 s. A hammer blow on a brittle foe shatters it for double
+damage; the swing also smashes enemy shots in its arc.
 
 ## How it plays
 
 - Doors bar shut while a room has enemies. Clear it to move on.
 - Treasure rooms hold a chest: big chests offer a choice of two items, small ones give coins.
-- Each floor has a shop. Coins drop from enemies.
+- Every floor but the very first has a shop. Coins drop from enemies, and each cleared combat room
+  leaves two.
+- Bosses are solid: you cannot stand inside one, and touching one throws you back hard. The dash
+  still passes through.
 - Every attack is telegraphed. The dash passes through shots and over lava.
 - Lava burns, water slows, pits stop anything that walks, bushes burn or cut away, and Olympus
   throws lightning in storm rooms.
-- Talos is open at the heel while stunned against a wall; Ares is open after a shield rush.
-- Typhon regrows severed heads unless the wound is seared with Forge fire.
+- Ketos fights beside two whirlpools at either end of its pool; they take turns dragging you in, so
+  you keep crossing the room.
+- Talos's bronze turns flames and plain hammer blows. A thermal shock gets through, and while he is
+  brittle everything does. He is open at the heel while stunned against a wall; Ares is open after a
+  shield rush.
+- Typhon is pinned in place and sweeps a cone of fire across the room. He regrows severed heads
+  unless the wound is seared with Forge fire.
 - Hera cannot leave her throne, and answers anyone who crowds her with a ring that throws them back.
 
 ## Developer options
@@ -67,8 +80,12 @@ essence that heals you.
     ./build/release/hephaestus --help
 
 `--dev` turns on F1 (kill room), F2 (next floor), F3 (hitboxes), F4 (god), F5 (boss room).
-`--area`, `--floor` and `--boss` start a run somewhere specific. `--seed N` makes a run
-reproducible.
+`--area`, `--floor` and `--boss` start a run somewhere specific. `--kit` gives that start the level
+and boons and relics typical for that point of a run (three per area before it, two more at its
+boss). `--seed N` makes a run
+reproducible. Boss kills are logged with the length of the fight and the hero's health and stats:
+
+    ./build/release/hephaestus --headless --bot --area 2 --boss --kit --seed 3
 
 `--headless --bot` plays the game with no window, for soak tests:
 
@@ -126,7 +143,7 @@ All sound is synthesised at run time; nothing is loaded from disk. The compositi
 presets in `src/core/music.cpp` and the sound effects are built in `src/core/sfx.cpp`. Each area's
 track is set in the table at the top of `src/game/assets.cpp`. Enemy and
 boss numbers sit as named constants above each class in `enemy.cpp` and `boss.cpp`; items are a
-table in `items.cpp`.
+table in `items.cpp`; the heat, shock and shatter rules are in `smith.h`.
 
 ## History
 

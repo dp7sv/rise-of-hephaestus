@@ -54,9 +54,15 @@ constexpr std::array<const char*, 4> kOpeningLines = {
     "Hera took one look at her lame baby and threw me off Olympus. A long fall, and then the sea.",
     "Thetis pulled me out of the waves and kept me in her cave. Nine years at her fire taught me what it can do.",
     "The first flame is the forge: it burns. The second is the quench: it chills and slows. The third is the "
-    "temper: it draws their strength into me.",
+    "temper: whatever dies with its mark on it mends me.",
     "A smith needs his forge and a god needs his seat. I am going back up, and Hera can watch me climb.",
 };
+constexpr const char* kCycleLine =
+    "A smith's rhythm: heat it with the forge, quench it, then strike it with the hammer.";
+
+constexpr std::array<int, kAreaCount + 1> kKitLevels{1, 7, 10, 13, 16, 19};
+constexpr int kKitRollsPerArea = 3;
+constexpr int kKitRollsAtBoss = 2;
 
 constexpr int kHeadlessDrawEvery = 8;
 
@@ -74,6 +80,8 @@ constexpr const char* kUsage =
     "  --area 0..4      start area (Sea, Lemnos, Etna, Road, Olympus)\n"
     "  --floor 0..1     start floor within the area\n"
     "  --boss           start at the door of the area's boss room\n"
+    "  --kit            start with the level and boons and relics typical for that point\n"
+    "                   of a run (use with --area, --floor, --boss)\n"
     "  --theme ID       visual style for this run, a folder in resources/themes\n"
     "                   (default: the style chosen in the menu, else mythic)\n"
     "  --press F:KEY    press a key on tick F; repeatable. Keys: confirm, back, pause, map,\n"
@@ -185,6 +193,8 @@ std::optional<Options> parseOptions(int argc, char** argv) {
             options.god = true;
         } else if (arg == "--boss") {
             options.startAtBoss = true;
+        } else if (arg == "--kit") {
+            options.kit = true;
         } else if (arg == "--press") {
             if (i + 1 >= argc) return fail("--press needs FRAME:KEY");
             std::string_view value = argv[++i];
@@ -413,13 +423,38 @@ void Game::startRun() {
     bot_ = Bot{};
     showStats_ = false;
     showMap_ = false;
+    if (options_.kit) applyKit();
     Area area = static_cast<Area>(options_.startArea);
     startFloor(area, options_.startFloor);
     if (area == Area::Sea && options_.startFloor == 0) {
         for (const char* line : kOpeningLines) hud_->say(line);
     }
+    hud_->say(kCycleLine);
     setState(State::Playing);
     if (options_.startAtBoss) world_->warpToBoss();
+}
+
+// Raises the hero to the level typical for the start point and rolls its boons and relics from the item table:
+// three per area before it, one more on its second floor and two at its boss.
+void Game::applyKit() {
+    PlayerStats& st = player_.stats;
+    auto area = static_cast<size_t>(options_.startArea);
+    int first = kKitLevels[area], next = kKitLevels[area + 1];
+    int level = options_.startAtBoss ? next - 1 : options_.startFloor > 0 ? (first + next) / 2 : first;
+    int rolls = kKitRollsPerArea * options_.startArea +
+                (options_.startAtBoss ? kKitRollsAtBoss : options_.startFloor > 0 ? 1 : 0);
+    while (st.level < level) hh::addXp(st, st.xpNeeded - st.xp);
+    std::vector<ItemId> potions;
+    for (size_t i = 0; i < kItemCount; ++i) {
+        auto id = static_cast<ItemId>(i);
+        if (itemDef(id).cls == ItemClass::Potion) potions.push_back(id);
+    }
+    for (int i = 0; i < rolls; ++i) applyItem(st, rollItem(rng_, st, false, potions));
+    st.hp = st.maxHp;
+    int owned = 0;
+    for (int n : st.items) owned += n;
+    SDL_Log("Kit: level %d, damage %.1f, rate %.2f, %d max hp, %d items", st.level, st.damage, st.fireRate, st.maxHp,
+            owned);
 }
 
 // Builds a fresh floor, announces it and fades in from black.

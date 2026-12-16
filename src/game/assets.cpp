@@ -24,7 +24,7 @@ constexpr PropDef kProps[] = {
 static_assert(std::size(kProps) == static_cast<size_t>(PropKind::Count));
 
 constexpr AreaDef kAreas[] = {
-    {"The Sea Cave", Track::Sea, "Ketos and the Whirlpool", "Salt and dark water. Thetis kept a fire burning in here.",
+    {"The Sea Cave", Track::Sea, "Ketos", "Salt and dark water. Thetis kept a fire burning in here.",
      {70, 160, 220, 255}},
     {"Lemnos", Track::Lemnos, "Talos", "Lemnos. Good ore, honest fire, and something bronze stamping about.",
      {214, 92, 60, 255}},
