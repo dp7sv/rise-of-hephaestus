@@ -510,8 +510,8 @@ constexpr Vec2 kWhirlSize{60, 60};
 constexpr float kWhirlHp = 1;
 constexpr int kWhirlContactDamage = 1;
 constexpr float kWhirlEndInset = 140;
-constexpr float kWhirlPullRadius = 230;
-constexpr float kWhirlPullEdge = 15;
+constexpr float kWhirlPullRadius = 440;
+constexpr float kWhirlPullEdge = 25;
 constexpr float kWhirlPullCentre = 110;
 constexpr float kWhirlSpinUp = 1.5f;
 constexpr float kWhirlActive = 7.0f;
@@ -1668,7 +1668,14 @@ void Hera::launchWave(World& world) {
         case Dir::West: at = {walk.left() + inset, s}; break;
         case Dir::East: at = {walk.right() - inset, s}; break;
         }
-        world.enemyShot(at, inward, kWaveSpeed, ShotLook::Orb, kHeraGold, bossDamage(world), kWaveRadius, life);
+        world.spawnShot({.pos = at,
+                         .vel = inward * kWaveSpeed,
+                         .radius = kWaveRadius,
+                         .life = life,
+                         .damage = static_cast<float>(bossDamage(world)),
+                         .look = ShotLook::Orb,
+                         .tint = kHeraGold,
+                         .wall = true});
     }
     world.shake(3);
     world.audio().play(Sfx::Thunder, 0.5f);

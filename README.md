@@ -53,17 +53,21 @@ foe so that killing it soon after gathers essence that heals you.
 The smith's cycle: every Forge hit heats a foe (up to five pips, cooling 4 s after the last hit). A
 Quench hit on a heated foe is a thermal shock that spends the heat as bonus damage, and three or
 more heat leaves the foe brittle for 4 s. A hammer blow on a brittle foe shatters it for double
-damage; the swing also smashes enemy shots in its arc.
+damage; the swing also smashes enemy shots in its arc and staggers lesser foes for a moment, so
+they can neither act nor hurt on touch.
 
 ## How it plays
 
 - Doors bar shut while a room has enemies. Clear it to move on.
-- Treasure rooms hold a chest: big chests offer a choice of two items, small ones give coins.
+- Treasure rooms hold a chest: big chests offer a choice of two items, small ones give coins and
+  sometimes a potion. Chests and the shop offer only boons and relics, and a boon you already hold
+  turns up less often.
 - Every floor but the very first has a shop. Coins drop from enemies, and each cleared combat room
   leaves two.
 - Bosses are solid: you cannot stand inside one, and touching one throws you back hard. The dash
   still passes through.
-- Every attack is telegraphed. The dash passes through shots and over lava.
+- Every attack is telegraphed. The dash passes through shots and over lava, except Hera's wave of
+  white-ringed orbs: neither the dash nor the hammer gets past it, only the gap.
 - Lava burns, water slows, pits stop anything that walks, bushes burn or cut away, and Olympus
   throws lightning in storm rooms.
 - Ketos fights beside two whirlpools at either end of its pool; they take turns dragging you in, so

@@ -444,12 +444,7 @@ void Game::applyKit() {
     int rolls = kKitRollsPerArea * options_.startArea +
                 (options_.startAtBoss ? kKitRollsAtBoss : options_.startFloor > 0 ? 1 : 0);
     while (st.level < level) hh::addXp(st, st.xpNeeded - st.xp);
-    std::vector<ItemId> potions;
-    for (size_t i = 0; i < kItemCount; ++i) {
-        auto id = static_cast<ItemId>(i);
-        if (itemDef(id).cls == ItemClass::Potion) potions.push_back(id);
-    }
-    for (int i = 0; i < rolls; ++i) applyItem(st, rollItem(rng_, st, false, potions));
+    for (int i = 0; i < rolls; ++i) applyItem(st, rollItem(rng_, st));
     st.hp = st.maxHp;
     int owned = 0;
     for (int n : st.items) owned += n;

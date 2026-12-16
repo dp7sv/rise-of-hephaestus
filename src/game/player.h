@@ -20,7 +20,7 @@ public:
 
     // Takes damage unless dodging, flashing from a recent hit or shielded.
     // Returns true when health was lost.
-    bool hurt(World& world, int amount, Vec2 from);
+    bool hurt(World& world, int amount, Vec2 from, bool throughDash = false);
     void heal(World& world, int amount);
     // Applies an item, shows its line and strikes the item pose.
     void give(World& world, ItemId item);

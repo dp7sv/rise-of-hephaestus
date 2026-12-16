@@ -34,16 +34,15 @@ constexpr float kTemperDamageScale = 0.4f;
 constexpr float kFireGain = 0.5f;
 
 constexpr float kMeleeCooldown = 0.42f;
-constexpr float kMeleeReach = 36;
+constexpr float kMeleeReach = 50;
 constexpr float kMeleeHalfAngle = 60 * kPi / 180;
 constexpr float kMeleeDamageScale = 2.2f;
 constexpr float kMeleeKnockback = 220;
-constexpr float kMaulReach = 44;
+constexpr float kMaulReach = 60;
 constexpr float kMaulHalfAngle = 80 * kPi / 180;
 constexpr float kMaulDamageScale = 1.6f;
 constexpr float kWhetstoneBonus = 0.2f;
-constexpr float kHarmoniaScale = 1.4f;
-constexpr int kHarmoniaExtraDamage = 1;
+constexpr float kHarmoniaScale = 1.5f;
 constexpr float kSlashTime = 0.16f;
 
 constexpr float kHurtSafety = 1.1f;
@@ -252,9 +251,11 @@ void Player::updateMelee(World& world, const Input& input, float) {
     world.audio().play(Sfx::Slash);
 }
 
-// Takes a hit unless invulnerable or shielded. Returns true when health was lost.
-bool Player::hurt(World& world, int amount, Vec2 from) {
-    if (invulnerable() || amount <= 0) return false;
+// Takes a hit unless invulnerable or shielded; `throughDash` hits a dashing hero too. Returns true when
+// health was lost.
+bool Player::hurt(World& world, int amount, Vec2 from, bool throughDash) {
+    bool safe = throughDash ? god || invulnTimer_ > 0 || dead() : invulnerable();
+    if (safe || amount <= 0) return false;
     Vec2 text = center() - Vec2{0, kTextRise};
 
     if (shieldReady_) {
@@ -266,7 +267,6 @@ bool Player::hurt(World& world, int amount, Vec2 from) {
         return false;
     }
 
-    if (stats.has(ItemId::HarmoniaNecklace)) amount += kHarmoniaExtraDamage;
     knockback_ = normalized(pos - from) * kHurtKnockback;
     if (stats.hp - amount <= 0 && stats.has(ItemId::StolenFire) && !stats.fireSpent) {
         stats.fireSpent = true;

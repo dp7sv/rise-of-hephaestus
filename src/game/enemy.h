@@ -46,8 +46,9 @@ public:
     Rect body() const { return Rect::centered(pos, size); }
     // Enemies fade in for a moment and neither act nor hurt while they do.
     bool spawning() const { return age < kSpawnTime; }
-    // Movement multiplier from frost and the Golden Net: 0 frozen or held, 0.5 slowed, 1 normal.
-    float pace() const { return frozen > 0 || held > 0 ? 0.f : slow > 0 ? 0.5f : 1.f; }
+    // Movement multiplier from frost, the Golden Net and hammer blows: 0 frozen, held or staggered, 0.5
+    // slowed, 1 normal.
+    float pace() const { return frozen > 0 || held > 0 || stagger > 0 ? 0.f : slow > 0 ? 0.5f : 1.f; }
     // Draws the heat pips and brittle mark centred above a point, after lighting.
     void drawSmithMarks(World& world, Vec2 at) const;
 
@@ -68,6 +69,8 @@ public:
     float brittle = 0;
     // Seconds left held in place by the Golden Net.
     float held = 0;
+    // Seconds left reeling from a hammer blow, unable to act or hurt on touch.
+    float stagger = 0;
     // Seconds left of a Temper mark; a foe that dies marked feeds the hero essence.
     float tempered = 0;
     bool dead = false;
@@ -83,7 +86,7 @@ public:
 
 protected:
     // Advances age, flash, frost and knockback. Returns false while the
-    // enemy cannot act (still spawning or frozen).
+    // enemy cannot act (still spawning, frozen or staggered).
     bool tick(World& world, float dt);
     // Draws a theme frame with its anchor on the body centre plus the look's offset, with shadow,
     // spawn fade, frost tint and hit flash.

@@ -199,9 +199,9 @@ void testItems() {
         if (itemDef(static_cast<ItemId>(i)).cls == ItemClass::Relic) applyItem(owner, static_cast<ItemId>(i));
     Rng rng(3);
     for (int i = 0; i < 200; ++i) {
-        CHECK(itemDef(rollItem(rng, owner)).cls != ItemClass::Relic);
-        CHECK(itemDef(rollItem(rng, owner, true)).cls == ItemClass::Boon);
-        ItemId relic = rollItem(rng, PlayerStats{}, true, {ItemId::Aegis});
+        CHECK(itemDef(rollItem(rng, owner)).cls == ItemClass::Boon);
+        CHECK(itemDef(rollItem(rng, owner, ItemPool::Relics)).cls == ItemClass::Boon);
+        ItemId relic = rollItem(rng, PlayerStats{}, ItemPool::Relics, {ItemId::Aegis});
         CHECK(itemDef(relic).cls == ItemClass::Relic && relic != ItemId::Aegis);
     }
 }

@@ -1312,6 +1312,7 @@ bool Enemy::tick(World& world, float dt) {
     frozen = std::max(0.f, frozen - dt);
     brittle = std::max(0.f, brittle - dt);
     held = std::max(0.f, held - dt);
+    stagger = std::max(0.f, stagger - dt);
     tempered = std::max(0.f, tempered - dt);
     heatTimer = std::max(0.f, heatTimer - dt);
     if (heatTimer <= 0) heat = 0;
@@ -1322,7 +1323,7 @@ bool Enemy::tick(World& world, float dt) {
         knock *= std::exp(-kKnockDamping * dt);
         if (length(knock) < kKnockRest) knock = {};
     }
-    return !spawning() && frozen <= 0;
+    return !spawning() && frozen <= 0 && stagger <= 0;
 }
 
 Color Enemy::bodyTint(const BodyLook& look) const {

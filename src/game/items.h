@@ -74,9 +74,12 @@ void applyItem(PlayerStats& stats, ItemId id);
 // Adds experience and returns how many levels were gained.
 int addXp(PlayerStats& stats, int amount);
 
-// Picks a random item by weight. Relics the player already owns are never
-// offered again, and `exclude` keeps a choice from offering duplicates.
-ItemId rollItem(Rng& rng, const PlayerStats& stats, bool relicsOnly = false,
+// What a roll draws from: boons and relics, relics alone, or potions alone.
+enum class ItemPool { Upgrades, Relics, Potions };
+
+// Picks a random item by weight. Relics the player already owns are never offered again, each copy of a
+// boon already held halves its weight, and `exclude` keeps a choice from offering duplicates.
+ItemId rollItem(Rng& rng, const PlayerStats& stats, ItemPool from = ItemPool::Upgrades,
                 const std::vector<ItemId>& exclude = {});
 
 }  // namespace hh

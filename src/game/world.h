@@ -62,6 +62,8 @@ struct Projectile {
     Color tint;
     int pierce = 0;
     const Enemy* lastHit = nullptr;
+    // True for a shot that neither a dash nor the hammer gets past.
+    bool wall = false;
     bool dead = false;
 };
 
@@ -202,8 +204,9 @@ public:
     void spawnZone(const Zone& zone);
     void spawnPickup(const Pickup& pickup);
 
-    // Hurts the player unless they are invulnerable. Returns true on a real hit.
-    bool damagePlayer(int amount, Vec2 from);
+    // Hurts the player unless they are invulnerable; `throughDash` hits a dashing hero too. Returns true on
+    // a real hit.
+    bool damagePlayer(int amount, Vec2 from, bool throughDash = false);
     // Hurts the player with a boss's blow from `from` and throws them back. Returns true on a real hit.
     bool bossBlow(int amount, Vec2 from);
     // Hits every enemy inside a wedge and destroys enemy shots in it.

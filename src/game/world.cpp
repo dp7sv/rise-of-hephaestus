@@ -198,6 +198,8 @@ constexpr Color kPriceColor{255, 215, 90, 255};
 constexpr Color kPriceTooHigh{200, 110, 100, 255};
 constexpr Color kDeathColor{200, 200, 210, 255};
 constexpr Color kFocusColor{255, 240, 200, 140};
+constexpr float kWallRingGap = 3;
+constexpr Color kWallRingColor{255, 255, 255, 200};
 constexpr Color kLightningWarn{255, 240, 150, 255};
 constexpr Color kLightningCore{230, 240, 255, 255};
 constexpr Color kPoisonColor{90, 200, 70, 255};
@@ -433,7 +435,7 @@ void World::stockShop(Room& r) {
     std::vector<ItemId> offered;
     for (size_t i = 0; i < std::size(kShopSlots); ++i) {
         bool relic = i == std::size(kShopSlots) - 1;
-        ItemId item = rollItem(rng(), player_.stats, relic, offered);
+        ItemId item = rollItem(rng(), player_.stats, relic ? ItemPool::Relics : ItemPool::Upgrades, offered);
         offered.push_back(item);
         r.pickups.push_back(makeItem(item, origin + kShopSlots[i], 0, shopPrice(itemDef(item).price + tier())));
     }
@@ -609,7 +611,7 @@ void World::updateEnemies(float dt) {
         Enemy& e = *enemies[i];
         if (e.dead) continue;
         e.update(*this, dt);
-        if (!e.dead && !e.spawning() && e.touchHurts && e.contactDamage > 0 &&
+        if (!e.dead && !e.spawning() && e.touchHurts && e.stagger <= 0 && e.contactDamage > 0 &&
             e.body().overlaps(player_.body())) {
             if (e.boss) bossBlow(e.contactDamage, e.pos);
             else damagePlayer(e.contactDamage, e.pos);
@@ -680,8 +682,8 @@ void World::updateShots(float dt) {
 
         if (s.fromPlayer) {
             hitEnemies(s);
-        } else if (!player_.dodging() && circleOverlapsRect(s.pos, s.radius, player_.body())) {
-            damagePlayer(std::max(1, static_cast<int>(std::lround(s.damage))), s.pos);
+        } else if ((s.wall || !player_.dodging()) && circleOverlapsRect(s.pos, s.radius, player_.body())) {
+            damagePlayer(std::max(1, static_cast<int>(std::lround(s.damage))), s.pos, s.wall);
             s.dead = true;
         }
     }
@@ -794,6 +796,11 @@ void World::buyPickup(int index) {
         floatText(textAt, "Already healthy", kDenyColor);
         return;
     }
+    if (p.kind == Pickup::Kind::Item && itemDef(p.item).cls == ItemClass::Relic && st.has(p.item)) {
+        audio().play(Sfx::Deny);
+        floatText(textAt, "Already yours", kDenyColor);
+        return;
+    }
     st.coins -= p.price;
     pickups[index].dead = true;
     if (p.group != 0) {
@@ -837,7 +844,7 @@ void World::openChest(Prop& chest) {
     if (chest.type() == PropType::Chest) {
         int group = nextGroup_++;
         ItemId first = rollItem(rng(), player_.stats);
-        ItemId second = rollItem(rng(), player_.stats, true, {first});
+        ItemId second = rollItem(rng(), player_.stats, ItemPool::Relics, {first});
         spawnPickup(makeItem(first, base + Vec2{-kChestItemSide, kChestItemDrop}, group));
         spawnPickup(makeItem(second, base + Vec2{kChestItemSide, kChestItemDrop}, group));
         return;
@@ -851,13 +858,7 @@ void World::openChest(Prop& chest) {
         spawnPickup(makePickup(Pickup::Kind::Heart, from, scatter()));
     }
     if (rng().chance(kSmallChestPotionChance)) {
-        std::vector<ItemId> notPotions;
-        for (size_t k = 0; k < kItemCount; ++k) {
-            auto id = static_cast<ItemId>(k);
-            if (itemDef(id).cls != ItemClass::Potion) notPotions.push_back(id);
-        }
-        ItemId potion = rollItem(rng(), player_.stats, false, notPotions);
-        spawnPickup(makeItem(potion, from, 0, 0, scatter()));
+        spawnPickup(makeItem(rollItem(rng(), player_.stats, ItemPool::Potions), from, 0, 0, scatter()));
     }
 }
 
@@ -1008,8 +1009,8 @@ void World::onRoomCleared() {
     r.portalOpen = true;
     audio().playMusic(areaDef(area_).music);
     int group = nextGroup_++;
-    ItemId first = rollItem(rng(), player_.stats, true);
-    ItemId second = rollItem(rng(), player_.stats, true, {first});
+    ItemId first = rollItem(rng(), player_.stats, ItemPool::Relics);
+    ItemId second = rollItem(rng(), player_.stats, ItemPool::Relics, {first});
     spawnPickup(makeItem(first, center + kBossRewardItems[0], group));
     spawnPickup(makeItem(second, center + kBossRewardItems[1], group));
     for (Vec2 offset : kBossRewardHearts) {
@@ -1148,8 +1149,8 @@ void World::spawnZone(const Zone& zone) { room().zones.push_back(zone); }
 
 void World::spawnPickup(const Pickup& pickup) { room().pickups.push_back(pickup); }
 
-bool World::damagePlayer(int amount, Vec2 from) {
-    bool hit = player_.hurt(*this, amount, from);
+bool World::damagePlayer(int amount, Vec2 from, bool throughDash) {
+    bool hit = player_.hurt(*this, amount, from, throughDash);
     if (hit) {
         shake(kHurtShake);
         hitStop(kHurtHitStop);
@@ -1194,6 +1195,7 @@ int World::meleeSweep(Vec2 origin, Vec2 dir, float reach, float halfAngle, float
         float scale = e.damageScale(hit);
         if (!e.hurt(*this, dealt, facing * knockback, hit)) continue;
         hits++;
+        if (!e.boss) e.stagger = kHammerStagger;
         showHit(e, dealt, scale, brittle ? kShatterColor : kDamageColor);
         if (!brittle) continue;
         floatText(e.pos - Vec2{0, e.size.y / 2 + kMarkTextRise}, "Shattered!", kShatterColor);
@@ -1222,7 +1224,7 @@ int World::meleeSweep(Vec2 origin, Vec2 dir, float reach, float halfAngle, float
     bool reflect = st.has(ItemId::PolishedBronze);
     auto cut = [&](std::vector<Projectile>& shots) {
         for (Projectile& s : shots) {
-            if (s.dead || s.fromPlayer || !inWedge(origin, facing, reach + s.radius, halfAngle, s.pos)) continue;
+            if (s.dead || s.fromPlayer || s.wall || !inWedge(origin, facing, reach + s.radius, halfAngle, s.pos)) continue;
             burst(s.pos, kSparkGrey, 5, 60);
             any = true;
             if (!reflect) {
@@ -1691,6 +1693,7 @@ void World::drawShot(const Projectile& s) {
             t.draw(g, SpriteId::ShotOrb, frame, s.pos,
                    {.tint = s.tint.faded(kOrbGlowAlpha), .blend = Blend::Additive}, {glow, glow});
             t.draw(g, SpriteId::ShotOrb, frame, s.pos, {.tint = s.tint}, {k, k});
+            if (s.wall) g.ring(s.pos, s.radius + kWallRingGap, 1.5f, kWallRingColor);
             break;
         }
         case ShotLook::Spike: {

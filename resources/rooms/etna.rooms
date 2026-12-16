@@ -43,8 +43,8 @@ automaton 292 300
 automaton 256 100
 
 room twin_calderas combat
-lava_large 24 112
-lava_large 328 112
+lava_large 64 112
+lava_large 288 112
 bull 256 80
 bull 256 304
 wisp 100 60

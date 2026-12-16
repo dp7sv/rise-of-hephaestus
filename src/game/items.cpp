@@ -18,6 +18,7 @@ constexpr float kGreatPowerDamage = 5;
 constexpr float kTrinketFireRate = 0.3f;
 constexpr float kCharmFireRate = 0.7f;
 constexpr int kAmbrosiaHp = 3;
+constexpr int kHarmoniaHpShare = 4;
 
 constexpr double kXpGrowth = 1.35;
 constexpr int kXpStep = 2;
@@ -84,7 +85,7 @@ constexpr std::array<ItemDef, kItemCount> kItems = {{
      "Daedalus built the maze and a girl solved it with string. He never got over it.", Relic, 4, 22},
     {StolenFire, "Stolen Fire", "Rekindles you once when you fall",
      "Prometheus took this from my forge in a fennel stalk. I want it back. This will do.", Relic, 4, 22},
-    {HarmoniaNecklace, "Necklace of Harmonia", "+40% damage, but every hit hurts 1 more",
+    {HarmoniaNecklace, "Necklace of Harmonia", "+50% damage, but costs a quarter of max health",
      "I made it for her wedding, with a curse in the clasp. It works both ways, as curses do.", Relic, 4, 22},
     {Whetstone, "Whetstone", "+20% hammer damage", "A hammer needs no edge. The face still wants dressing.", Boon,
      10, 9},
@@ -109,13 +110,19 @@ void raiseMaxHp(PlayerStats& stats, int amount) {
     stats.hp += amount;
 }
 
+// An item's weight for this hero: each copy of a boon already held halves it.
+int weightFor(ItemId id, const PlayerStats& stats) {
+    const ItemDef& d = itemDef(id);
+    return d.cls == Boon ? std::max(1, d.weight >> std::min(stats.count(id), 8)) : d.weight;
+}
+
 // Weighted pick from a pool of items; the pool must not be empty.
-ItemId weightedPick(Rng& rng, const std::vector<ItemId>& pool) {
+ItemId weightedPick(Rng& rng, const std::vector<ItemId>& pool, const PlayerStats& stats) {
     int total = 0;
-    for (ItemId id : pool) total += itemDef(id).weight;
+    for (ItemId id : pool) total += weightFor(id, stats);
     int roll = rng.range(0, total - 1);
     for (ItemId id : pool) {
-        roll -= itemDef(id).weight;
+        roll -= weightFor(id, stats);
         if (roll < 0) return id;
     }
     return pool.back();
@@ -142,6 +149,10 @@ void applyItem(PlayerStats& stats, ItemId id) {
         stats.maxHp += kAmbrosiaHp;
         stats.hp = stats.maxHp;
         break;
+    case HarmoniaNecklace:
+        stats.maxHp = std::max(1, stats.maxHp - stats.maxHp / kHarmoniaHpShare);
+        stats.hp = std::min(stats.hp, stats.maxHp);
+        break;
     default: break;
     }
     ++stats.items[static_cast<size_t>(id)];
@@ -163,7 +174,7 @@ int addXp(PlayerStats& stats, int amount) {
     return levels;
 }
 
-ItemId rollItem(Rng& rng, const PlayerStats& stats, bool relicsOnly, const std::vector<ItemId>& exclude) {
+ItemId rollItem(Rng& rng, const PlayerStats& stats, ItemPool from, const std::vector<ItemId>& exclude) {
     auto offerable = [&](const ItemDef& d) {
         return std::ranges::find(exclude, d.id) == exclude.end() && !(d.cls == Relic && stats.has(d.id));
     };
@@ -173,12 +184,14 @@ ItemId rollItem(Rng& rng, const PlayerStats& stats, bool relicsOnly, const std::
             if (offerable(d) && keep(d)) pool.push_back(d.id);
         return pool;
     };
+    auto ofClass = [&](ItemClass cls) { return poolOf([cls](const ItemDef& d) { return d.cls == cls; }); };
 
-    std::vector<ItemId> pool = relicsOnly ? poolOf([](const ItemDef& d) { return d.cls == Relic; })
-                                          : poolOf([](const ItemDef&) { return true; });
-    if (pool.empty() && relicsOnly) pool = poolOf([](const ItemDef& d) { return d.cls == Boon; });
+    std::vector<ItemId> pool = from == ItemPool::Relics    ? ofClass(Relic)
+                               : from == ItemPool::Potions ? ofClass(Potion)
+                                                           : poolOf([](const ItemDef& d) { return d.cls != Potion; });
+    if (pool.empty() && from == ItemPool::Relics) pool = ofClass(Boon);
     if (pool.empty()) return MinorPotion;
-    return weightedPick(rng, pool);
+    return weightedPick(rng, pool, stats);
 }
 
 }  // namespace hh
