@@ -9,8 +9,8 @@
   body { display: flex; align-items: center; justify-content: center; }
   canvas {
     display: block;
-    width: min(100vw, calc(100vh * 4 / 3));
-    height: min(100vh, calc(100vw * 3 / 4));
+    width: min(100vw, calc(100vh * 4 / 3)) !important;
+    height: min(100vh, calc(100vw * 3 / 4)) !important;
     image-rendering: pixelated;
     outline: none;
   }
@@ -38,6 +38,12 @@
       status.hidden = !text;
     }
   };
+  // F11 belongs to the browser: keep it from the game so the two never toggle fullscreen at once.
+  ['keydown', 'keyup'].forEach(function (type) {
+    window.addEventListener(type, function (event) {
+      if (event.code === 'F11') event.stopImmediatePropagation();
+    }, true);
+  });
   window.addEventListener('error', function () {
     Module.setStatus('Something went wrong; see the browser console.');
   });

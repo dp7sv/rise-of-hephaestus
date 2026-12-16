@@ -106,7 +106,7 @@ private:
     float pixelScale_ = 1;
     float opacity_ = 1;
     Color backing_{0, 0, 0, 0};
-    bool fullscreen_ = false;
+    [[maybe_unused]] bool fullscreen_ = false;
 };
 
 }  // namespace hh

@@ -3,7 +3,9 @@
 #include <utility>
 #include <vector>
 
-#ifndef __EMSCRIPTEN__
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#else
 #include <SDL3_image/SDL_image.h>
 #endif
 
@@ -231,9 +233,28 @@ void Gfx::arc(Vec2 center, float innerR, float outerR, float a0, float a1, Color
     band(center, innerR, outerR, a0, a1, inner, outer);
 }
 
+// Switches fullscreen. In the browser the whole page goes fullscreen, so the page keeps laying out the
+// canvas; a request the browser refuses outside a key handler is repeated on the key's release.
 void Gfx::toggleFullscreen() {
+#ifdef __EMSCRIPTEN__
+    // clang-format off
+    EM_ASM({
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+            return;
+        }
+        var root = document.documentElement;
+        root.requestFullscreen().catch(function() {
+            window.addEventListener("keyup", function() {
+                root.requestFullscreen().catch(function() {});
+            }, {once: true, capture: true});
+        });
+    });
+    // clang-format on
+#else
     fullscreen_ = !fullscreen_;
     SDL_SetWindowFullscreen(window_, fullscreen_);
+#endif
 }
 
 bool Gfx::saveScreenshot(const std::string& path) {
