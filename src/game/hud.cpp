@@ -412,7 +412,7 @@ void Hud::drawMinimap(World& world, Rect area, float cellW, float cellH, bool le
         x += kSwatch + kSwatchGap;
         x += text_.draw(m.name, {x, y}, label).x + kEntryGap;
     }
-    text_.draw("M: close", {kScreenW / 2, y + 16}, uiSmall(color(ThemeColor::TextDim), Align::Center));
+    text_.draw("M / Esc: close", {kScreenW / 2, y + 16}, uiSmall(color(ThemeColor::TextDim), Align::Center));
 }
 
 // The big map in a panel over the dimmed game.
@@ -598,7 +598,7 @@ void Hud::drawStatsPanel(World& world) {
 
     text_.draw("Items", {left, kItemsHeadY}, uiText(color(ThemeColor::Accent)));
     TextStyle count = uiText(color(ThemeColor::Text), Align::Right);
-    text_.draw("Tab: close", {kScreenW / 2, kStatsPanel.bottom() - 2 * kPad - 4},
+    text_.draw("Tab / Esc: close", {kScreenW / 2, kStatsPanel.bottom() - 2 * kPad - 4},
                uiSmall(color(ThemeColor::TextDim), Align::Center));
     int owned = static_cast<int>(std::ranges::count_if(s.items, [](int n) { return n > 0; }));
     bool compact = owned > kItemRowsPerColumn * 2;

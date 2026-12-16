@@ -523,7 +523,10 @@ void Game::tick(const Input& input) {
 
 // Runs one tick of play: overlays, developer keys, the world and the floor's end.
 void Game::tickPlaying(const Input& input) {
-    if (input.pause) {
+    if (input.pause && (showStats_ || showMap_)) {
+        showStats_ = false;
+        showMap_ = false;
+    } else if (input.pause) {
         setState(State::Paused);
         return;
     }
